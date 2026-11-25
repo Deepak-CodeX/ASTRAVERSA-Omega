@@ -73,6 +73,20 @@ export interface PlanetProperties {
   // Planetary Environment (Mission 005A)
   /** Planetary surface environment, atmosphere, and thermal regime */
   environment?: PlanetaryEnvironment;
+
+  /** Planetary ring system properties (Mission 005B Phase 2) */
+  ringSystem?: RingSystemProperties;
+}
+
+/**
+ * Planetary ring system properties (Mission 005B Phase 2).
+ */
+export interface RingSystemProperties {
+  innerRadiusMeters: number;
+  outerRadiusMeters: number;
+  opacity?: number;
+  color?: string;
+  hasStructure?: boolean;
 }
 
 /**
@@ -135,6 +149,9 @@ export interface CelestialBody {
   /** Planetary geology, topography, and surface feature catalogue (Mission 005B) */
   geology?: PlanetaryGeology;
 
+  /** Planetary ring system properties (Mission 005B Phase 2) */
+  ringSystem?: RingSystemProperties;
+
   /** Star-specific properties (only for STAR type) */
   starProperties?: StarProperties;
 
@@ -161,6 +178,7 @@ export function createCelestialBody(params: {
   parentId?: string;
   provenance?: ProvenanceRecord;
   geology?: PlanetaryGeology;
+  ringSystem?: RingSystemProperties;
   starProperties?: StarProperties;
   planetProperties?: PlanetProperties;
   moonProperties?: MoonProperties;
@@ -179,6 +197,7 @@ export function createCelestialBody(params: {
     parentId: params.parentId,
     provenance: params.provenance,
     geology: params.geology,
+    ringSystem: params.ringSystem,
     starProperties: params.starProperties,
     planetProperties: params.planetProperties,
     moonProperties: params.moonProperties,

@@ -1,4 +1,5 @@
 # यात्रा — YATRA
+
 ## Development Roadmap of ASTRAVERSA Ω
 
 ---
@@ -10,6 +11,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission 001 — PROJECT GENESIS
+
 ### "Birth of a Solar System"
 
 **Status:** ✅ Complete
@@ -17,6 +19,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Establish the technical foundation and deliver a working vertical slice.
 
 **Deliverables:**
+
 - [x] Project scaffolding (Vite + React + TypeScript)
 - [x] Physics primitives (Vector3, gravity, integrator)
 - [x] Simulation engine with centralized clock
@@ -31,6 +34,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission 002 — PRARAMBHA (प्रारम्भ)
+
 ### "Beginning / Origin — From Solar System to Galaxy"
 
 **Status:** ✅ Complete
@@ -38,6 +42,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Transform the solar-system foundation into the first true galactic-scale ASTRAVERSA experience.
 
 **Deliverables:**
+
 - [x] Galaxy domain model (Galaxy, GalaxyStar, StarCluster, SpiralArmParams, BulgeParams)
 - [x] Procedural spiral galaxy generator with logarithmic spiral arms
 - [x] Central bulge with enhanced vertical extent
@@ -63,6 +68,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 - [x] Production build successful
 
 **Success Criteria:**
+
 - Galaxy renders as a recognizable spiral structure
 - Stars vary by spectral type (color, brightness)
 - Central bulge is visually distinct and dense
@@ -78,6 +84,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission 003 — GATI (गति): CELESTIAL MECHANICS & OBSERVATORY
+
 ### "Orbits Refined & Cinematic Observatory"
 
 **Status:** ✅ Complete
@@ -85,6 +92,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Advanced Keplerian orbital mechanics, numerical stability, collision detection, and cinematic galaxy observatory.
 
 **Deliverables:**
+
 - [x] Keplerian orbital elements conversion (`orbitalElements.ts`)
 - [x] Universal Kepler solver and state vector propagation
 - [x] Polar, retrograde, and high-eccentricity orbit dynamics
@@ -97,6 +105,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission 004 — STELLAR EVOLUTION (Vertical Slice)
+
 ### "Life and Death of Stars"
 
 **Status:** ✅ Complete (Vertical Slice)
@@ -104,6 +113,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Scientifically grounded, deterministic stellar lifecycle evolution driven by simulation time and physical parameters.
 
 **Deliverables:**
+
 - [x] Analytic piecewise stellar evolution model (`src/astronomy/stellarEvolution.ts`)
 - [x] Zero-Age Main Sequence (ZAMS) mass-luminosity and mass-radius scaling
 - [x] Stefan-Boltzmann thermodynamic consistency ($L = 4\pi R^2 \sigma T_{\text{eff}}^4$ in SI units)
@@ -120,11 +130,13 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission 004B — STELLAR–PLANETARY COUPLING
+
 ### "Radiative Equilibrium & Habitable Zones"
 
 **Status:** ✅ Complete
 
 **Deliverables:**
+
 - [x] Planetary radiative-equilibrium temperature ($T_{\mathrm{eq}} = ((L_\star (1 - A)) / (16\pi\sigma d^2))^{1/4}$) based on authoritative stellar luminosity, orbital distance, and Bond albedo.
 - [x] Circumstellar habitable zone model based on Kopparapu et al. (2013, 2014) 1D climate model parameterization (Recent Venus, Runaway Greenhouse, Maximum Greenhouse, Early Mars).
 - [x] Temperature validity clamping ($[2600, 7200]\text{ K}$) preventing 4th-order polynomial divergence for evolved blue stars or cool compact remnants.
@@ -137,11 +149,13 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## 🚀 Mission 005A — PLANETARY ENVIRONMENTS & THERMAL REGIMES
+
 ### "Energy Balance, Atmospheric Retention & Thermal Regimes (First Vertical Slice)"
 
 **Status:** Completed (Ready for Acceptance)
 
 **Delivered:**
+
 - [x] Pure scientific module `src/astronomy/planetaryEnvironment.ts` with focused test suite `tests/planetaryEnvironment.test.ts` (31 tests).
 - [x] Surface gravitational acceleration ($g = G M / R^2$) and escape velocity ($v_{\mathrm{esc}} = \sqrt{2GM/R}$) primitives with strict unit tests.
 - [x] Thermal Jeans escape criterion ($v_{\mathrm{esc}} \ge 3.0\text{ km/s}$) for atmospheric volatile retention.
@@ -159,11 +173,13 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission P1-A — SYSTEM VIEW FIDELITY & MINIMAL SYSTEM EDITOR
+
 ### "True Orbits, Habitable Zones & System Laboratory"
 
 **Status:** ✅ Complete
 
 **Deliverables:**
+
 - [x] True 3D Keplerian orbit path visualization (`OrbitRenderer.tsx`) using universal conic equations and parent-relative coordinate frames.
 - [x] Circumstellar Habitable Zone 3D visual overlay (`HabitableZoneRenderer.tsx`) rendering conservative and optimistic insolation bands.
 - [x] Physically grounded natural satellite (moon) generation (`generateMoonsForPlanet`) constrained by Domingos (2006) Hill sphere stability ($a_{\text{moon}} \le 0.49 r_H$).
@@ -173,11 +189,13 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ Mission P1-B — LIVING SOLAR SYSTEM, INTERACTIVE ORBITAL DYNAMICS & SIMULATION INTEGRITY
+
 ### "Simulation Dynamics, Per-Frame 60 FPS Motion, Visual Scale Calibration & Satellite Invariance"
 
 **Status:** ✅ Complete
 
 **Problem Addressed:**
+
 - The system view previously appeared static and jumpy because Three.js meshes only updated when React re-rendered every 250ms, while real-time 1× multiplier made orbital motion appear completely frozen.
 - Visual hierarchy was inverted: concentric orbit rings and habitable zone bands overpowered celestial bodies, while planets were rendered at near-subpixel scales.
 - Moons in the system editor previously had their semi-major axis falsely validated against the central star collision radius ($1.5 R_\odot$), causing every moon edit to be rejected.
@@ -185,6 +203,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 - Non-star mass inputs formatted with `.toFixed(2)` truncated lightweight moons ($< 0.005 M_\oplus$) to `0.00`, blocking editing.
 
 **Implemented Behavior:**
+
 - [x] **Per-Frame 60 FPS Three.js Motion:** Added `useFrame` group position synchronization across `PlanetRenderer.tsx`, `StarRenderer.tsx`, and `CelestialBodyRenderer.tsx` (Moons), decoupling visual fluidity from React re-renders and delivering smooth 60 FPS orbital motion driven by the underlying Verlet/Symplectic integrator.
 - [x] **Calibrated Astronomical Visual Hierarchy:** Scaled celestial spheres using logarithmic perceptual scaling ($R_{\mathrm{visual}} = 0.22 + 0.12 \log_2(\max(R/R_\oplus, 0.25))$) so Earth-sized and gas giant planets appear as prominent, distinguishable 3D worlds rather than invisible sub-pixel dots. Added physical day/night hemisphere lighting and atmospheric scattering shells.
 - [x] **Radiant Stellar Core & Corona:** Enhanced `StarRenderer.tsx` with multi-layered solar corona radiance, luminous chromatic glow, and point light illumination calibrated for realistic planetary shading.
@@ -199,12 +218,14 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 - [x] **Full Verification Passed:** TypeScript (`tsc -b`), linter (`oxlint`), production build (`npm run build`), and live Chrome DevTools runtime inspection passed cleanly.
 
 **Known Limitations:**
+
 - N-body gravitational perturbation on moons at extreme time multipliers ($1,000,000\times$) can induce numerical drift over simulation decades; resolved via the `ANALYTICAL_KEPLER` propagation mode introduced in P0 stabilization.
 - Visual rings for multi-satellite systems currently render in parent-centered coordinate space without hierarchical multi-body tidal resonance locking.
 
 ---
 
 ## ✅ Mission 002B — OBSERVATIONAL GALAXY, REAL SOLAR SYSTEM & GALACTIC MORPHOLOGY CORRECTION
+
 ### "Real Milky Way, NASA/JPL Ingestion & Ground-Truth Astrodynamics"
 
 **Status:** ✅ Complete
@@ -212,6 +233,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Distinguish observed astronomical objects from procedural simulations, introduce a real searchable Milky Way and canonical Solar System, establish an astronomical catalogue and data ingestion architecture, and correct galactic bulge and disk morphology.
 
 **Deliverables:**
+
 - [x] **Real Milky Way Generator (`MilkyWayGenerator.ts`):** 100,000 ly physical diameter ($\sim 30.6\text{ kpc}$), 4 continuous spiral arms (Scutum-Centaurus, Perseus, Sagittarius, Norma) plus the local Orion-Cygnus Spur, with observed pitch angle $\psi \approx 13.1^\circ$ and thin/thick exponential disk scaling.
 - [x] **Galactic Morphology Correction:** Corrected central bulge from an unphysical vertically elongated prolate structure to an astronomically accurate oblate spheroid ($q = c/a = 0.35$) with a $28^\circ$ tilted central bar.
 - [x] **Galactocentric Solar Coordinates:** Positioned the Sun at $R_0 = 8.15\text{ kpc}$ ($26,580\text{ ly}$) from Sagittarius A*, elevated $z_0 \approx +20.8\text{ pc}$ above the galactic midplane along the inner Orion Spur.
@@ -224,6 +246,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ---
 
 ## ✅ P0 Engineering Stabilization — RESTORE SIMULATION INTEGRITY
+
 ### "Authoritative State, Symplectic Integration & Propagation Modes"
 
 **Status:** ✅ Complete
@@ -231,6 +254,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Eliminate the critical architectural and physical defects identified in the Engineering Integrity Audit to restore complete simulation integrity.
 
 **Deliverables:**
+
 - [x] **P0-1: Single Authoritative Simulation State:** Established `SimulationEngine.bodies` as the authoritative source of truth for all live celestial bodies in system view. The 3D viewport (`Scene.tsx`), inspectors (`UnifiedInfoPanel.tsx`), and editor (`SystemEditor.tsx`) consume `engine.bodies`. Redundant manual position/velocity synchronization loops in `App.tsx` were eliminated.
 - [x] **P0-2: Correct 4-Step Velocity-Verlet Integration:** Replaced incomplete leapfrog integration in `integrateNonKeplerianBodies()` and `integrateStep()` with the canonical 4-step Velocity-Verlet sequence ($r \to a \to v \to a$). Directly evaluated gravitational acceleration field ($m_1 = 1.0$), eliminating division-by-zero and `NaN` risks for massless test particles ($m = 0$) or lightweight probes.
 - [x] **P0-3: Strict Separation of Propagation Modes:** Introduced `PropagationMode` (`ANALYTICAL_KEPLER` vs `NUMERICAL_N_BODY`). In analytical mode (default), bound planets and moons propagate along exact Keplerian conics without evaluating discarded $O(N^2)$ mutual forces. In numerical mode, all bodies advance via Velocity-Verlet under mutual Newtonian gravity, with osculating elements synchronized to relative Cartesian state via `syncOsculatingElements()`.
@@ -242,43 +266,61 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 
 ---
 
-## 🔮 Mission 005B — PLANETARY SURFACES & GEOLOGY
-### "Terrain, Crustal Dynamics & Surface Visualization"
+## ✅ Mission 005B — PLANETARY SURFACES, GEOLOGY & RINGS
 
-**Status:** In Progress (Phase 1 Scientific Data & Analytical Architecture Completed; Phase 2 Runtime 3D Terrain Displacement Mesh Pending)
+### "Terrain Displacement, Crustal Dynamics, Surface Textures & Planetary Rings"
 
-**Objective:** Ground planetary topography, surface features, and geomorphology in calibrated observational science datasets (NASA PDS, USGS, MOLA, LOLA) rather than unanchored procedural heightmaps.
+**Status:** ✅ Complete (Phase 1 Scientific Data & Analytical Architecture Completed; Phase 2 Runtime 3D Terrain Displacement Mesh, Planetary Albedo Textures & Ring Systems Completed)
+
+**Objective:** Ground planetary topography, surface features, and geomorphology in calibrated observational science datasets (NASA PDS, USGS, MOLA, LOLA, MLA) rather than unanchored procedural heightmaps, and render authentic 3D terrain displacement and planetary ring systems.
 
 **Implemented Capabilities:**
+
 - **Authoritative Digital Elevation Models (DEMs)**:
   - Mars: MGS MOLA MEGDR (`MGS-M-MOLA-5-MEGDR-L3-V1.0`), $-8,200\text{ m}$ to $+21,229\text{ m}$ ($29,429\text{ m}$ total relief) referenced to the MOLA areoid ($6.105\text{ mbar}$ equipotential gravity datum).
   - The Moon (Luna): LRO LOLA GDR (`LRO-L-LOLA-4-GDR-V1.0`), $-9,120\text{ m}$ to $+10,786\text{ m}$ ($19,906\text{ m}$ total relief) referenced to the mean lunar sphere ($1,737.4\text{ km}$ datum).
+  - Mercury: MESSENGER MLA DEM (`MESSENGER-M-MLA-5-DEM-V1.0`), $-5,480\text{ m}$ to $+4,480\text{ m}$ ($9,960\text{ m}$ total relief) referenced to the mean sphere ($2,439.4\text{ km}$ datum).
 - **IAU WGPSN Feature Nomenclature Catalogue**:
   - Mars: 10 verified landmarks including Olympus Mons, Valles Marineris, Hellas Planitia, Gale Crater (Curiosity), Jezero Crater (Perseverance), Elysium Mons, etc.
   - The Moon: 10 verified landmarks including Tycho, Copernicus, Shackleton (permanently shadowed polar crater), Mare Tranquillitatis (Apollo 11 Tranquility Base), South Pole-Aitken Basin, etc.
+  - Mercury: 5 verified landmarks including Caloris Planitia, Beethoven Basin, Rembrandt Basin, Discovery Rupes (scarp), Kuiper Crater.
 - **Stratigraphic Chronologies**:
   - Mars: Noachian, Hesperian, Amazonian eras with radiometric age bounds and major geological events.
   - Moon: Pre-Nectarian, Nectarian, Imbrian, Eratosthenian, Copernican eras with definitive impact/volcanism milestones.
+  - Mercury: Pre-Tolstojan, Tolstojan, Calorian, Mansurian, Kuiperian eras.
+- **Runtime 3D Terrain Displacement Mesh (Phase 2)**:
+  - Reusable `PlanetaryTerrainMesh.tsx` and `planetaryTerrainGeometry.ts` constructing 64×64 subdivided spherical geometries with geodetic normal displacement.
+  - Displaces vertices along geodetic normals based on analytical `sampleElevationMeters()` queries scaled by $15\times$ perceptual vertical relief with dynamic vertex normal recomputation for physical lighting and day/night hemisphere shadowing.
+  - Smooth unperturbed fallback for worlds without active DEMs.
+- **USGS / PDS-Calibrated Planetary Albedo Textures (Phase 2)**:
+  - Dedicated `planetaryTextures.ts` generating equirectangular albedo maps calibrated to USGS Astrogeology and NASA PDS color palettes and IAU coordinate bounds (Mars dichotomy/ice caps, Lunar maria/ray craters, Mercury plains/basins, Earth continents/oceans, Jovian latitudinal cloud belts with Great Red Spot, Saturnian muted bands, Venus sulfuric clouds, Uranus/Neptune methane cirrus).
+  - High performance, single-allocation memory caching with zero external network downloads.
+- **Scientifically Calibrated Planetary Ring Systems (Phase 2)**:
+  - Dedicated `RingRenderer.tsx` and `ringTextures.ts` modeling planetary rings for Saturn, Jupiter, Uranus, and Neptune.
+  - Saturn rings physically scaled to Cassini ISS dimensions ($66,900\text{ km}$ to $140,220\text{ km}$) with realistic C, B, and A ring optical depth, the 4,590 km Cassini Division gap, Encke gap, double-sided transparency, and $26.73^\circ$ axial obliquity tilt.
 - **Analytical Spatial & Cartographic Functions**:
   - Great-circle Haversine spatial calculations on planetary spheres.
   - Analytical elevation sampling with crustal dichotomy gradients and regional multi-feature Gaussian weighting.
   - Spatial radius proximity searches (`findNearbyFeatures`).
   - IAU Planetocentric coordinates to 3D Cartesian vectors in simulation space (Y-up) and Equirectangular/Orthographic/Polar UVs.
 - **UI Observatory Inspection Card**:
-  - Integrated into `GalaxyInfoPanel.tsx` under `GEOLOGY & TOPOGRAPHY (MISSION 005B)` for both planets and natural satellites.
-  - Displays DEM Product ID, sensor, geodetic datum, elevation range, crust thickness, lithology, and interactive site catalogue with coordinates and topographic relief.
+  - Integrated into `GalaxyInfoPanel.tsx` under `GEOLOGY & TOPOGRAPHY (MISSION 005B)` for planets and natural satellites.
+  - Displays DEM Product ID, sensor, geodetic datum, elevation range, crust thickness, lithology, 3D terrain relief status, and interactive site catalogue with coordinates and topographic relief.
 - **Strict Epistemic Separation**:
   - Laser altimetry elevation data classified strictly as `OBSERVED` with NASA PDS provenance.
-  - Visual albedo images maintained strictly as separate render layers, forbidding photoluminance-to-elevation conversion.
+  - Crustal thickness classified as `DERIVED_FROM_OBSERVATIONS` / `MODEL_BASED` with InSight/GRAIL/MLA citations.
+  - Procedural surface textures classified as `PROCEDURAL_SIMULATION` keyed to `OBSERVED` USGS/PDS colorimetry.
 
 **Verification Results:**
-- 26 test suites, 384 tests, 0 failures.
+
+- 28 test suites, 404 tests, 0 failures.
 - TypeScript typecheck (`tsc -b`): Clean with 0 errors.
 - Production build (`vite build`): Clean with 0 errors.
 
 ---
 
 ## 🔮 Mission 006 — LIVING WORLDS
+
 ### "Oceans, Weather, and Life"
 
 **Status:** Planned
@@ -286,6 +328,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 **Objective:** Dynamic planetary environments.
 
 **Key Features:**
+
 - Ocean modeling
 - Simplified climate simulation
 - Weather patterns
@@ -299,7 +342,7 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 ## 🔮 Future Missions (Outline)
 
 | Mission | Title | Focus |
-|---------|-------|-------|
+| --------- | ------- | ------- |
 | 007 | Genesis of Life | Abiogenesis, simple organisms |
 | 008 | Tree of Life | Genetics, evolution, speciation |
 | 009 | Ecosystems | Food webs, population dynamics |

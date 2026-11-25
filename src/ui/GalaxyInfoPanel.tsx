@@ -1353,6 +1353,7 @@ function PlanetaryGeologyInfo({ geology }: { geology: PlanetaryGeology }) {
     <>
       <Divider />
       <div style={styles.sectionHeader}>GEOLOGY & TOPOGRAPHY (MISSION 005B)</div>
+      <InfoRow label="3D TERRAIN RELIEF" value="Active (64×64 Displaced Mesh)" subvalue="Calibrated Altimetry · 15× Perceptual Relief" />
       <InfoRow label="DEM PRODUCT" value={geology.dem.productId} />
       <InfoRow label="MISSION / SENSOR" value={`${geology.dem.mission} / ${geology.dem.instrument}`} />
       <InfoRow label="VERTICAL DATUM" value={geology.dem.verticalDatum} />

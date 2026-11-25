@@ -9,6 +9,13 @@ export { OrbitRenderer } from './OrbitRenderer';
 export { CelestialBodyRenderer } from './CelestialBodyRenderer';
 export { HabitableZoneRenderer } from './HabitableZoneRenderer';
 
+// Mission 005B Phase 2 — 3D Terrain, Rings & Surfaces
+export { RingRenderer } from './rings/RingRenderer';
+export { PlanetaryTerrainMesh } from './terrain/PlanetaryTerrainMesh';
+export { createDisplacedTerrainGeometry, DEFAULT_TERRAIN_EXAGGERATION } from './terrain/planetaryTerrainGeometry';
+export { getPlanetaryTexture } from './materials/planetaryTextures';
+export { getRingTexture } from './rings/ringTextures';
+
 // Mission 002 — Galaxy Rendering & Cinematic Observatory
 export {
   GalaxyRenderer,

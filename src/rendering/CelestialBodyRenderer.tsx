@@ -10,6 +10,7 @@ import { CelestialBodyType } from '../universe/CelestialBody';
 import { StarRenderer } from './StarRenderer';
 import { PlanetRenderer } from './PlanetRenderer';
 import { OrbitRenderer } from './OrbitRenderer';
+import { PlanetaryTerrainMesh } from './terrain/PlanetaryTerrainMesh';
 import { RENDER_SCALE_AU, AU } from '../astronomy/constants';
 
 import { useRef } from 'react';
@@ -50,21 +51,14 @@ function MoonRenderer({
 
   return (
     <group ref={groupRef} position={[initialX, initialY, initialZ]}>
-      <mesh
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick();
-        }}
-      >
-        <sphereGeometry args={[visualRadius, 20, 20]} />
-        <meshStandardMaterial
-          color={body.color || '#a5b4fc'}
-          roughness={0.85}
-          metalness={0.08}
-          emissive={isSelected ? '#c084fc' : '#000000'}
-          emissiveIntensity={isSelected ? 0.45 : 0}
-        />
-      </mesh>
+      {/* Natural Satellite Mesh with DEM displacement and textures */}
+      <PlanetaryTerrainMesh
+        body={body}
+        visualRadius={visualRadius}
+        isSelected={isSelected}
+        onClick={onClick}
+        isGasGiant={false}
+      />
 
       {/* Selection targeting ring */}
       {isSelected && (

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   MARS_GEOLOGY,
   MOON_GEOLOGY,
+  MERCURY_GEOLOGY,
   getPlanetaryGeology,
   sampleElevationMeters,
   haversineDistanceKm,
@@ -64,6 +65,30 @@ describe('Mission 005B — Planetary Surfaces & Geology', () => {
       expect(moon.provenance.sourceArchive).toContain('NASA PDS Geosciences Node');
     });
 
+    it('validates MESSENGER Mercury Laser Altimeter (MLA) metadata', () => {
+      const mercury = MERCURY_GEOLOGY;
+      expect(mercury.bodyName).toBe('Mercury');
+      expect(mercury.bodyId).toBe('mercury');
+      expect(mercury.dem.productId).toBe('MESSENGER-M-MLA-5-DEM-V1.0');
+      expect(mercury.dem.mission).toContain('MESSENGER');
+      expect(mercury.dem.instrument).toContain('MLA');
+      expect(mercury.dem.verticalDatum).toContain('2439.4 km');
+      expect(mercury.dem.verticalAccuracyMeters).toBeCloseTo(1.5, 1);
+      expect(mercury.dem.minElevationMeters).toBe(-5480);
+      expect(mercury.dem.maxElevationMeters).toBe(4480);
+      expect(mercury.dem.maxElevationMeters - mercury.dem.minElevationMeters).toBe(9960);
+      expect(mercury.meanCrustalThicknessKm).toBeCloseTo(35, 0);
+      expect(mercury.crustalThickness.uncertaintyRangeKm).toEqual([20, 50]);
+      expect(mercury.dem.provenance.classification).toBe(AstronomicalProvenance.OBSERVED);
+      expect(mercury.crustalThickness.provenance.classification).toBe(
+        AstronomicalProvenance.DERIVED_FROM_OBSERVATIONS
+      );
+      expect(mercury.provenance.classification).toBe(
+        AstronomicalProvenance.DERIVED_FROM_OBSERVATIONS
+      );
+      expect(mercury.provenance.sourceArchive).toContain('NASA PDS Geosciences Node');
+    });
+
     it('retrieves geology by body name, id, or object', () => {
       expect(getPlanetaryGeology('Mars')).toBe(MARS_GEOLOGY);
       expect(getPlanetaryGeology('mars')).toBe(MARS_GEOLOGY);
@@ -72,6 +97,9 @@ describe('Mission 005B — Planetary Surfaces & Geology', () => {
       expect(getPlanetaryGeology('Luna')).toBe(MOON_GEOLOGY);
       expect(getPlanetaryGeology('moon (luna)')).toBe(MOON_GEOLOGY);
       expect(getPlanetaryGeology(MOON_GEOLOGY)).toBe(MOON_GEOLOGY);
+      expect(getPlanetaryGeology('Mercury')).toBe(MERCURY_GEOLOGY);
+      expect(getPlanetaryGeology('mercury')).toBe(MERCURY_GEOLOGY);
+      expect(getPlanetaryGeology(MERCURY_GEOLOGY)).toBe(MERCURY_GEOLOGY);
       expect(getPlanetaryGeology('Jupiter')).toBeNull();
       expect(getPlanetaryGeology('earth')).toBeNull();
     });
@@ -362,6 +390,17 @@ describe('Mission 005B — Planetary Surfaces & Geology', () => {
       expect(moon?.geology?.bodyName).toBe('Moon (Luna)');
       expect(moon?.geology?.dem.productId).toBe('LRO-L-LOLA-4-GDR-V1.0');
       expect(moon?.geology?.majorFeatures.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it('verifies Mercury in Canonical Solar System contains authoritative MLA geology', () => {
+      const solarSystem = createCanonicalSolarSystem();
+      const mercury = solarSystem.planets.find((p) => p.id === 'mercury');
+
+      expect(mercury).toBeDefined();
+      expect(mercury?.geology).toBeDefined();
+      expect(mercury?.geology?.bodyName).toBe('Mercury');
+      expect(mercury?.geology?.dem.productId).toBe('MESSENGER-M-MLA-5-DEM-V1.0');
+      expect(mercury?.geology?.majorFeatures.length).toBeGreaterThanOrEqual(5);
     });
   });
 });

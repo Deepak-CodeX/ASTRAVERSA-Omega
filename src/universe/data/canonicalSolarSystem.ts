@@ -28,6 +28,7 @@ import { createObservedProvenance } from '../AstronomicalProvenance';
 import {
   MARS_GEOLOGY,
   MOON_GEOLOGY,
+  MERCURY_GEOLOGY,
   type PlanetaryGeology,
 } from '../../astronomy/planetaryGeology';
 
@@ -253,6 +254,7 @@ export function createCanonicalSolarSystem(): SolarSystem {
     albedo: 0.088,
     habitabilityStatus: HabitabilityStatus.TOO_HOT,
     catalogNotes: 'Innermost terrestrial planet, heavily cratered, minimal exosphere.',
+    geology: MERCURY_GEOLOGY,
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

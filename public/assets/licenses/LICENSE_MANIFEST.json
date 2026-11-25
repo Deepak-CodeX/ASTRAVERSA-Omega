@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "project": "ASTRAVERSA-OMEGA",
+  "version": "1.0.0",
+  "lastUpdated": "2026-11-22T00:55:00Z",
+  "licenses": [
+    {
+      "id": "NASA-Public-Domain",
+      "name": "NASA Media Usage Guidelines",
+      "url": "https://www.nasa.gov/multimedia/guidelines/index.html",
+      "commercialUse": true,
+      "attributionRequired": true
+    },
+    {
+      "id": "CC-BY-4.0",
+      "name": "Creative Commons Attribution 4.0 International",
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "commercialUse": true,
+      "attributionRequired": true
+    },
+    {
+      "id": "CC0-1.0",
+      "name": "Creative Commons CC0 1.0 Universal",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "commercialUse": true,
+      "attributionRequired": false
+    },
+    {
+      "id": "USGS-Public-Domain",
+      "name": "USGS Astrogeology Open Data Policy",
+      "url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "commercialUse": true,
+      "attributionRequired": true
+    }
+  ]
+}

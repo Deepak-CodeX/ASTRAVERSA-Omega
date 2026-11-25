@@ -12,7 +12,7 @@
  */
 
 import { useRef } from 'react';
-import type { Group, Mesh } from 'three';
+import type { Group } from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { CelestialBody } from '../universe/CelestialBody';
 import {
@@ -21,6 +21,8 @@ import {
   AU,
 } from '../astronomy/constants';
 import { PlanetType } from '../astronomy/planetary';
+import { PlanetaryTerrainMesh } from './terrain/PlanetaryTerrainMesh';
+import { RingRenderer } from './rings/RingRenderer';
 
 interface PlanetRendererProps {
   body: CelestialBody;
@@ -47,7 +49,6 @@ function planetVisualRadius(physicalRadius: number): number {
 
 export function PlanetRenderer({ body, isSelected, onClick }: PlanetRendererProps) {
   const groupRef = useRef<Group>(null);
-  const meshRef = useRef<Mesh>(null);
 
   const visualRadius = planetVisualRadius(body.radius);
   const planetType = body.planetProperties?.planetType;
@@ -71,23 +72,17 @@ export function PlanetRenderer({ body, isSelected, onClick }: PlanetRendererProp
 
   return (
     <group ref={groupRef} position={[initialX, initialY, initialZ]}>
-      {/* Planetary Body Mesh */}
-      <mesh
-        ref={meshRef}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick();
-        }}
-      >
-        <sphereGeometry args={[visualRadius, 32, 32]} />
-        <meshStandardMaterial
-          color={body.color}
-          roughness={isGasGiant ? 0.5 : 0.82}
-          metalness={0.06}
-          emissive={isSelected ? body.color : '#000000'}
-          emissiveIntensity={isSelected ? 0.25 : 0}
-        />
-      </mesh>
+      {/* Planetary Body Mesh with DEM displacement and albedo textures */}
+      <PlanetaryTerrainMesh
+        body={body}
+        visualRadius={visualRadius}
+        isSelected={isSelected}
+        onClick={onClick}
+        isGasGiant={isGasGiant}
+      />
+
+      {/* Planetary Ring System (Saturn, Jupiter, Uranus, Neptune) */}
+      <RingRenderer body={body} visualRadius={visualRadius} />
 
       {/* Atmospheric Scattering Layer (for worlds with atmospheres) */}
       {hasAtmosphere && (

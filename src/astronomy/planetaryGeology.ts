@@ -803,12 +803,237 @@ export const MOON_GEOLOGY: PlanetaryGeology = {
   ),
 };
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// 3. Mercury — Planetary Geology Profile (MESSENGER MLA & MDIS)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Authoritative geological and topographic dataset for planet Mercury.
+ * Topography: MESSENGER Mercury Laser Altimeter (MLA) Global DEM (NASA PDS).
+ * Geophysics: MESSENGER Doppler radio science gravity inversion.
+ * Cartography: IAU / USGS Astrogeology Feature Nomenclature.
+ */
+export const MERCURY_GEOLOGY: PlanetaryGeology = {
+  bodyId: 'mercury',
+  bodyName: 'Mercury',
+  meanRadiusKm: 2439.7,
+  dem: {
+    productId: 'MESSENGER-M-MLA-5-DEM-V1.0',
+    mission: 'MESSENGER',
+    instrument: 'Mercury Laser Altimeter (MLA)',
+    verticalDatum: 'IAU 2009 Mercury Mean Sphere (R = 2439.4 km)',
+    verticalAccuracyMeters: 1.5,
+    minElevationMeters: -5480,
+    maxElevationMeters: 4480,
+    meanElevationMeters: 0,
+    spatialResolutionMetersPerPixel: 665,
+    pixelsPerDegree: 64,
+    mapProjection: MapProjectionType.EQUIRECTANGULAR,
+    coverageLatitudeRange: [-82, 84],
+    coverageLongitudeRange: [0, 360],
+    archiveUrl: 'https://pds-geosciences.wustl.edu/missions/messenger/mla.htm',
+    provenance: createObservedProvenance(
+      'MESSENGER-MLA-DEM-GLOBAL',
+      'NASA PDS Geosciences Node / MESSENGER Science Team',
+      'Zuber et al. (2012), Science 336; Perry et al. (2015), PSS 115',
+      'Global calibrated topographic model derived from MESSENGER MLA ranges referenced to the 2439.4 km mean radius sphere.'
+    ),
+  },
+  crustalDichotomyDescription:
+    'Distinct hemispheric dichotomy separating the low-elevation, volcanic northern smooth plains (Borealis Planitia) from the heavily cratered, high-elevation southern highlands.',
+  crustalThickness: {
+    meanThicknessKm: 35,
+    uncertaintyRangeKm: [20, 50],
+    regionalVariationDescription:
+      'Thinned crust beneath Caloris Basin (~15–20 km); thickened crust in southern cratered highlands (~45–55 km).',
+    methodology:
+      'Gravity/topography admittance and flexural modeling using MESSENGER radio science and MLA altimetry.',
+    inSituConstraints:
+      'No in situ seismometer; constrained by orbital Doppler tracking and laser altimetry gravity-topography admittance.',
+    provenance: createDerivedProvenance(
+      'MERCURY-CRUST-MODEL-MESSENGER',
+      'NASA MESSENGER Science Team / NASA PDS Geophysics',
+      'Padovan et al. (2015), Geophys. Res. Lett. 42; Sori (2018), EPSL 489',
+      'Geophysical interior model derived from orbital gravimetry; NOT an in situ seismic measurement.'
+    ),
+  },
+  meanCrustalThicknessKm: 35,
+  stratigraphicEras: [
+    {
+      name: 'Pre-Tolstojan',
+      systemEra: 'Early Mercury',
+      ageRangeGa: '4.5 – 4.0 Ga',
+      majorEvents: 'Formation of Mercury and primordial silicate crust; heavy bombardment and core formation.',
+      referenceCitation: 'Spudis & Guest (1988), Mercury, Univ. Arizona Press',
+    },
+    {
+      name: 'Tolstojan',
+      systemEra: 'Middle Early Mercury',
+      ageRangeGa: '4.0 – 3.9 Ga',
+      majorEvents: 'Formation of the Goya and Tolstoj impact basins; initiation of inter-crater plains volcanism.',
+      referenceCitation: 'Fassett et al. (2012), JGR Planets 117',
+    },
+    {
+      name: 'Calorian',
+      systemEra: 'Middle Mercury',
+      ageRangeGa: '3.9 – 3.5 Ga',
+      majorEvents: 'Formation of the giant Caloris impact basin (1550 km) and widespread volcanic smooth plains flooding.',
+      referenceCitation: 'Head et al. (2011), Science 333',
+    },
+    {
+      name: 'Mansurian',
+      systemEra: 'Late Middle Mercury',
+      ageRangeGa: '3.5 – 1.0 Ga',
+      majorEvents: 'Decline of volcanic flooding; global thermal contraction forming prominent lobate scarps (Discovery Rupes).',
+      referenceCitation: 'Watters et al. (2004), Icarus 171',
+    },
+    {
+      name: 'Kuiperian',
+      systemEra: 'Late / Modern Mercury',
+      ageRangeGa: '1.0 Ga – Present',
+      majorEvents: 'Youngest rayed impact craters (Kuiper crater) and continued slow planetary thermal contraction.',
+      referenceCitation: 'IAU Gazetteer of Planetary Nomenclature',
+    },
+  ],
+  provinces: [
+    {
+      id: 'mercury-northern-smooth-plains',
+      name: 'Northern Smooth Plains',
+      provinceType: 'Volcanic Flood Basalt Plains',
+      dominantLithology: 'Magnesium-rich volcanic basalt proxy',
+      centerLatitudeDeg: 65.0,
+      centerLongitudeDeg: 160.0,
+      areaKm2: 4500000,
+      crustalThicknessKm: [22, 32],
+      provenance: createObservedProvenance(
+        'MERCURY-PROVINCE-NORTH-PLAINS',
+        'USGS Astrogeology / MESSENGER MDIS',
+        'Head et al. (2011), Science 333'
+      ),
+    },
+    {
+      id: 'mercury-southern-highlands',
+      name: 'Southern Cratered Highlands',
+      provinceType: 'Ancient Cratered Highlands',
+      dominantLithology: 'Anorthositic / Silicate heavily brecciated regolith',
+      centerLatitudeDeg: -45.0,
+      centerLongitudeDeg: 200.0,
+      areaKm2: 8200000,
+      crustalThicknessKm: [40, 55],
+      provenance: createObservedProvenance(
+        'MERCURY-PROVINCE-HIGHLANDS',
+        'USGS Astrogeology / MESSENGER MDIS',
+        'Fassett et al. (2012), JGR Planets 117'
+      ),
+    },
+    {
+      id: 'mercury-caloris-basin-province',
+      name: 'Caloris Basin Province',
+      provinceType: 'Multi-ring Impact Basin & Interior Plains',
+      dominantLithology: 'Impact melt sheet and interior volcanic plains with tectonic graben',
+      centerLatitudeDeg: 30.5,
+      centerLongitudeDeg: 189.8,
+      areaKm2: 1880000,
+      crustalThicknessKm: [15, 25],
+      provenance: createObservedProvenance(
+        'MERCURY-PROVINCE-CALORIS',
+        'USGS Astrogeology / MESSENGER MDIS/MLA',
+        'Murchie et al. (2008), Science 321'
+      ),
+    },
+  ],
+  majorFeatures: [
+    {
+      id: 'caloris-planitia',
+      name: 'Caloris Planitia',
+      featureType: GeologicalFeatureType.PLANITIA_BASIN,
+      latitudeDeg: 30.5,
+      longitudeDeg: 189.8,
+      diameterKm: 1550,
+      elevationMeters: -4000,
+      description: 'Colossal impact basin with interior volcanic plains floor and multi-ring mountain scarp.',
+      provenance: createObservedProvenance(
+        'IAU-MERCURY-CALORIS',
+        'IAU WGPSN / USGS Astrogeology',
+        'IAU Gazetteer of Planetary Nomenclature'
+      ),
+    },
+    {
+      id: 'rembrandt-basin',
+      name: 'Rembrandt Basin',
+      featureType: GeologicalFeatureType.PLANITIA_BASIN,
+      latitudeDeg: -33.2,
+      longitudeDeg: 88.2,
+      diameterKm: 716,
+      elevationMeters: -2800,
+      description: 'Second largest well-preserved impact basin, exhibiting both radial and concentric tectonic graben.',
+      provenance: createObservedProvenance(
+        'IAU-MERCURY-REMBRANDT',
+        'IAU WGPSN / USGS Astrogeology',
+        'Watters et al. (2009), Science 324'
+      ),
+    },
+    {
+      id: 'beethoven-basin',
+      name: 'Beethoven Basin',
+      featureType: GeologicalFeatureType.PLANITIA_BASIN,
+      latitudeDeg: -20.8,
+      longitudeDeg: 236.1,
+      diameterKm: 643,
+      elevationMeters: -2500,
+      description: 'Ancient pre-Tolstojan impact basin partially flooded by volcanic smooth plains.',
+      provenance: createObservedProvenance(
+        'IAU-MERCURY-BEETHOVEN',
+        'IAU WGPSN / USGS Astrogeology',
+        'IAU Gazetteer of Planetary Nomenclature'
+      ),
+    },
+    {
+      id: 'discovery-rupes',
+      name: 'Discovery Rupes',
+      featureType: GeologicalFeatureType.RIDGE_DORSUM,
+      latitudeDeg: -56.3,
+      longitudeDeg: 321.7,
+      diameterKm: 650,
+      elevationMeters: 1200,
+      description: 'Prominent lobate scarp thrust fault rising up to 2 km, formed by Mercury global thermal contraction.',
+      provenance: createObservedProvenance(
+        'IAU-MERCURY-DISCOVERY-RUPES',
+        'IAU WGPSN / Mariner 10 / MESSENGER',
+        'Watters et al. (2004), Icarus 171'
+      ),
+    },
+    {
+      id: 'kuiper-crater',
+      name: 'Kuiper Crater',
+      featureType: GeologicalFeatureType.IMPACT_CRATER,
+      latitudeDeg: -11.3,
+      longitudeDeg: 328.5,
+      diameterKm: 62,
+      elevationMeters: 1500,
+      description: 'Prominent young rayed impact crater with high-albedo ejecta blanket marking the Kuiperian era base.',
+      provenance: createObservedProvenance(
+        'IAU-MERCURY-KUIPER',
+        'IAU WGPSN / Mariner 10 / MESSENGER',
+        'IAU Gazetteer of Planetary Nomenclature'
+      ),
+    },
+  ],
+  provenance: createDerivedProvenance(
+    'MLA-MERCURY-GEOLOGY-MASTER',
+    'NASA PDS Geosciences Node / MESSENGER Science Team',
+    'Zuber et al. (2012), Padovan et al. (2015), Perry et al. (2015)',
+    'Composite Mercury geology profile integrating observed laser altimetry (MLA: OBSERVED) with geophysical interior structure models (DERIVED).'
+  ),
+};
+
 /**
  * Registry of all available planetary geology profiles.
  */
 export const PLANETARY_GEOLOGY_REGISTRY: Record<string, PlanetaryGeology> = {
   mars: MARS_GEOLOGY,
   moon: MOON_GEOLOGY,
+  mercury: MERCURY_GEOLOGY,
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -920,6 +1145,10 @@ export function sampleElevationMeters(
     const lonRad = (lonDeg * Math.PI) / 180.0;
     const farsideFactor = -Math.cos(lonRad); // +1 at 180°, -1 at 0°
     baseZ = 1200.0 * farsideFactor;
+  } else if (geology.bodyId === 'mercury') {
+    // Mercury northern smooth plains depression vs southern cratered highlands
+    const latFactor = Math.sin((latDeg * Math.PI) / 180.0);
+    baseZ = -800.0 * latFactor;
   }
 
   // Weight elevation contributions from known prominent features
