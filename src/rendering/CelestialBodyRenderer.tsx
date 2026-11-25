@@ -91,7 +91,12 @@ export function CelestialBodyRenderer({
       {body.type === CelestialBodyType.PLANET && (
         <>
           <OrbitRenderer body={body} isSelected={isSelected} parentBody={parentBody} />
-          <PlanetRenderer body={body} isSelected={isSelected} onClick={onClick} />
+          <PlanetRenderer
+            body={body}
+            isSelected={isSelected}
+            onClick={onClick}
+            parentBody={parentBody}
+          />
         </>
       )}
       {body.type === CelestialBodyType.MOON && (

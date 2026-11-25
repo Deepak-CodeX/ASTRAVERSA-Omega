@@ -1,0 +1,44 @@
+{
+  "project": "ASTRAVERSA-OMEGA",
+  "mission": "PROJECT-PROMETHEUS",
+  "version": "1.0.0",
+  "bodies": {
+    "earth": {
+      "metadataPath": "/assets/celestial/earth/metadata.json",
+      "status": "INTEGRATED",
+      "milestone": "Milestone-A"
+    },
+    "sun": {
+      "metadataPath": "/assets/celestial/sun/metadata.json",
+      "status": "PENDING_MILESTONE_F"
+    },
+    "mercury": {
+      "metadataPath": "/assets/celestial/mercury/metadata.json",
+      "status": "PENDING_MILESTONE_C"
+    },
+    "venus": {
+      "metadataPath": "/assets/celestial/venus/metadata.json",
+      "status": "PENDING_MILESTONE_C"
+    },
+    "mars": {
+      "metadataPath": "/assets/celestial/mars/metadata.json",
+      "status": "PENDING_MILESTONE_B"
+    },
+    "jupiter": {
+      "metadataPath": "/assets/celestial/jupiter/metadata.json",
+      "status": "PENDING_MILESTONE_D"
+    },
+    "saturn": {
+      "metadataPath": "/assets/celestial/saturn/metadata.json",
+      "status": "PENDING_MILESTONE_D"
+    },
+    "uranus": {
+      "metadataPath": "/assets/celestial/uranus/metadata.json",
+      "status": "PENDING_MILESTONE_E"
+    },
+    "neptune": {
+      "metadataPath": "/assets/celestial/neptune/metadata.json",
+      "status": "PENDING_MILESTONE_E"
+    }
+  }
+}

@@ -16,6 +16,26 @@ export { createDisplacedTerrainGeometry, DEFAULT_TERRAIN_EXAGGERATION } from './
 export { getPlanetaryTexture } from './materials/planetaryTextures';
 export { getRingTexture } from './rings/ringTextures';
 
+// Project Prometheus Milestone A — Planetary Asset Pipeline & Earth Prototype
+export { PlanetAssetManager, planetAssetManager } from './assets/PlanetAssetManager';
+export type {
+  AssetQualityProfile,
+  LoadedPlanetAsset,
+  PlanetaryAssetMetadata,
+  PlanetaryAssetProvenance,
+  PlanetaryAtmosphereConfig,
+  PlanetaryMaterialChannels,
+  PlanetaryVisualConfig,
+} from './assets/types';
+export { EarthRenderer } from './planets/EarthRenderer';
+export {
+  EARTH_OBLIQUITY_RAD,
+  EARTH_SIDEREAL_PERIOD_SEC,
+  computeEarthRotationAngle,
+  computeSolarDirection,
+  computeTerminatorDayWeight,
+} from './planets/earthLighting';
+
 // Mission 002 — Galaxy Rendering & Cinematic Observatory
 export {
   GalaxyRenderer,

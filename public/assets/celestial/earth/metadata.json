@@ -1,0 +1,36 @@
+{
+  "id": "earth",
+  "name": "Earth",
+  "version": "1.0.0",
+  "visual": {
+    "meshPath": "/assets/celestial/earth/earth_nasa.glb",
+    "baseRadiusSceneUnits": 0.22,
+    "modelNativeRadius": 500,
+    "rotationAxisTiltDeg": 23.439281,
+    "rotationPeriodHours": 23.9344696,
+    "materials": {
+      "dayAlbedo": "/assets/celestial/earth/day_albedo_2k.jpg",
+      "nightLights": "/assets/celestial/earth/night_lights_2k.png",
+      "clouds": "/assets/celestial/earth/clouds_1k.png",
+      "normalMap": "/assets/celestial/earth/normal_2k.jpg",
+      "specularMask": "/assets/celestial/earth/specular_mask_2k.jpg",
+      "roughness": 0.72,
+      "metalness": 0.04
+    },
+    "atmosphere": {
+      "enabled": true,
+      "scale": 1.032,
+      "color": "#4da6ff",
+      "scatteringStrength": 0.42
+    }
+  },
+  "provenance": {
+    "source": "NASA Science 3D Resources & NASA Earth Observatory (Blue/Black Marble)",
+    "sourceUrl": "https://science.nasa.gov/resource/earth-with-clouds-3d-model/",
+    "creator": "NASA / JPL-Caltech / NASA Earth Observatory",
+    "license": "NASA Media Usage Guidelines (Public Domain) / MIT (Three.js Planet Textures)",
+    "licenseUrl": "https://www.nasa.gov/multimedia/guidelines/index.html",
+    "attribution": "3D Earth model (EarthClouds_1_12756.glb) courtesy of NASA Science 3D Resources; Blue Marble & Black Marble textures courtesy of NASA Earth Observatory / Three.js.",
+    "verificationStatus": "VERIFIED_ACCURATE"
+  }
+}

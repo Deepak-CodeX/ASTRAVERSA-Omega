@@ -23,11 +23,13 @@ import {
 import { PlanetType } from '../astronomy/planetary';
 import { PlanetaryTerrainMesh } from './terrain/PlanetaryTerrainMesh';
 import { RingRenderer } from './rings/RingRenderer';
+import { EarthRenderer } from './planets/EarthRenderer';
 
 interface PlanetRendererProps {
   body: CelestialBody;
   isSelected: boolean;
   onClick: () => void;
+  parentBody?: CelestialBody;
 }
 
 /**
@@ -47,13 +49,16 @@ function planetVisualRadius(physicalRadius: number): number {
   return Math.max(visual, 0.14);
 }
 
-export function PlanetRenderer({ body, isSelected, onClick }: PlanetRendererProps) {
+export function PlanetRenderer({ body, isSelected, onClick, parentBody }: PlanetRendererProps) {
   const groupRef = useRef<Group>(null);
 
   const visualRadius = planetVisualRadius(body.radius);
   const planetType = body.planetProperties?.planetType;
   const isGasGiant = planetType === PlanetType.GAS_GIANT || planetType === PlanetType.ICE_GIANT;
-  const hasAtmosphere = isGasGiant || (body.planetProperties?.environment?.surfacePressureBar ?? 0) > 0.05;
+  const isEarth = body.id.toLowerCase() === 'earth';
+  const hasAtmosphere =
+    !isEarth &&
+    (isGasGiant || (body.planetProperties?.environment?.surfacePressureBar ?? 0) > 0.05);
 
   // Update Three.js object coordinates per-frame for smooth 60 FPS orbital motion
   useFrame(() => {
@@ -72,14 +77,24 @@ export function PlanetRenderer({ body, isSelected, onClick }: PlanetRendererProp
 
   return (
     <group ref={groupRef} position={[initialX, initialY, initialZ]}>
-      {/* Planetary Body Mesh with DEM displacement and albedo textures */}
-      <PlanetaryTerrainMesh
-        body={body}
-        visualRadius={visualRadius}
-        isSelected={isSelected}
-        onClick={onClick}
-        isGasGiant={isGasGiant}
-      />
+      {/* Planetary Body Mesh: Multi-layer external GLB for Earth, DEM terrain for other bodies */}
+      {isEarth ? (
+        <EarthRenderer
+          body={body}
+          visualRadius={visualRadius}
+          isSelected={isSelected}
+          onClick={onClick}
+          parentBody={parentBody}
+        />
+      ) : (
+        <PlanetaryTerrainMesh
+          body={body}
+          visualRadius={visualRadius}
+          isSelected={isSelected}
+          onClick={onClick}
+          isGasGiant={isGasGiant}
+        />
+      )}
 
       {/* Planetary Ring System (Saturn, Jupiter, Uranus, Neptune) */}
       <RingRenderer body={body} visualRadius={visualRadius} />
