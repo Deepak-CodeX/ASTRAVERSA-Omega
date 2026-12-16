@@ -22,7 +22,7 @@ import { planetAssetManager } from '../assets/PlanetAssetManager';
 import { PlanetaryTerrainMesh } from '../terrain/PlanetaryTerrainMesh';
 import {
   EARTH_OBLIQUITY_RAD,
-  EARTH_SIDEREAL_PERIOD_SEC,
+  computeEarthRotationAngle,
   computeSolarDirection,
 } from './earthLighting';
 import {
@@ -41,6 +41,7 @@ interface EarthRendererProps {
   isSelected: boolean;
   onClick: () => void;
   parentBody?: CelestialBody;
+  getSimulationTime?: () => number;
 }
 
 class EarthAssetErrorBoundary extends Component<
@@ -70,6 +71,7 @@ interface EarthMultiLayerSceneProps {
   isSelected: boolean;
   onClick: () => void;
   parentBody?: CelestialBody;
+  getSimulationTime?: () => number;
   meshPath: string;
   nativeRadius: number;
 }
@@ -80,6 +82,7 @@ function EarthMultiLayerScene({
   isSelected,
   onClick,
   parentBody,
+  getSimulationTime,
   meshPath,
   nativeRadius,
 }: EarthMultiLayerSceneProps) {
@@ -90,43 +93,51 @@ function EarthMultiLayerScene({
   const gltf = useGLTF(meshPath);
 
   // Extract BufferGeometry from the first mesh node in the GLB
-  const earthGeometry = useMemo(() => {
+  const { earthGeometry, ownsFallbackGeometry } = useMemo(() => {
     let extracted: THREE.BufferGeometry | null = null;
     gltf.scene.traverse((child) => {
       if (!extracted && (child as THREE.Mesh).isMesh) {
         extracted = (child as THREE.Mesh).geometry;
       }
     });
-    return extracted ?? new THREE.SphereGeometry(nativeRadius, 64, 64);
+    if (extracted) {
+      return { earthGeometry: extracted, ownsFallbackGeometry: false };
+    }
+    return {
+      earthGeometry: new THREE.SphereGeometry(nativeRadius, 64, 64),
+      ownsFallbackGeometry: true,
+    };
   }, [gltf.scene, nativeRadius]);
 
   // Normalize external mesh scale to target visualRadius without altering physical radius
   const meshScale = visualRadius / (nativeRadius > 0 ? nativeRadius : DEFAULT_NATIVE_RADIUS);
 
-  // Load calibrated Earth PBR & multi-layer textures via PlanetAssetManager
+  // Load calibrated Earth PBR & multi-layer textures via PlanetAssetManager.
+  // Note: earth_nasa.glb uses standard glTF 2.0 UVs (V=0 at North Pole -> flipY: false),
+  // whereas Three.js SphereGeometry (clouds shell) uses V=1 at North Pole -> flipY: true.
   const textures = useMemo(() => {
     const meta = planetAssetManager.getCachedMetadata('earth');
     const mats = meta?.visual.materials;
     return {
       dayMap: planetAssetManager.loadTexture(
         mats?.dayAlbedo ?? '/assets/celestial/earth/day_albedo_2k.jpg',
-        { isColorMap: true }
+        { isColorMap: true, flipY: false }
       ),
       nightMap: planetAssetManager.loadTexture(
         mats?.nightLights ?? '/assets/celestial/earth/night_lights_2k.png',
-        { isColorMap: true }
+        { isColorMap: true, flipY: false }
       ),
       normalMap: planetAssetManager.loadTexture(
         mats?.normalMap ?? '/assets/celestial/earth/normal_2k.jpg',
-        { isColorMap: false }
+        { isColorMap: false, flipY: false }
       ),
       specularMap: planetAssetManager.loadTexture(
         mats?.specularMask ?? '/assets/celestial/earth/specular_mask_2k.jpg',
-        { isColorMap: false }
+        { isColorMap: false, flipY: false }
       ),
       cloudsMap: planetAssetManager.loadTexture(
         mats?.clouds ?? '/assets/celestial/earth/clouds_1k.png',
-        { isColorMap: true }
+        { isColorMap: true, flipY: true }
       ),
     };
   }, []);
@@ -169,16 +180,19 @@ function EarthMultiLayerScene({
     });
   }, []);
 
-  // Dispose custom shader materials on unmount
+  // Dispose custom shader materials and any fallback geometry on unmount
   useEffect(() => {
     return () => {
       surfaceMaterial.dispose();
       atmosphereMaterial.dispose();
+      if (ownsFallbackGeometry) {
+        earthGeometry.dispose();
+      }
     };
-  }, [surfaceMaterial, atmosphereMaterial]);
+  }, [surfaceMaterial, atmosphereMaterial, ownsFallbackGeometry, earthGeometry]);
 
-  // Synchronize Sun-driven terminator direction and axial rotation per frame
-  useFrame((_, deltaSec) => {
+  // Synchronize Sun-driven terminator direction and sidereal rotation with simulation time
+  useFrame(() => {
     const earthScenePos = {
       x: (body.position.x / AU) * RENDER_SCALE_AU,
       y: (body.position.y / AU) * RENDER_SCALE_AU,
@@ -196,16 +210,16 @@ function EarthMultiLayerScene({
     surfaceMaterial.uniforms.uSunDirection.value.copy(sunDir);
     atmosphereMaterial.uniforms.uSunDirection.value.copy(sunDir);
 
-    // Visual axial rotation (calibrated to simulation delta, independent of physics)
-    const rotationSpeed = (Math.PI * 2) / Math.max(EARTH_SIDEREAL_PERIOD_SEC / 3600, 1);
-    const visualStep = Math.min(deltaSec, 0.1) * rotationSpeed * 0.6;
+    // Synchronize axial rotation directly with SimulationClock elapsed time (pauses when sim pauses)
+    const simTimeSec = getSimulationTime ? getSimulationTime() : 0;
+    const rotAngle = computeEarthRotationAngle(simTimeSec);
 
     if (surfaceMeshRef.current) {
-      surfaceMeshRef.current.rotation.y += visualStep;
+      surfaceMeshRef.current.rotation.y = rotAngle;
     }
     if (cloudMeshRef.current) {
-      // Clouds drift slightly faster than the solid crust
-      cloudMeshRef.current.rotation.y += visualStep * 1.18;
+      // Clouds drift slightly ahead of the solid crust
+      cloudMeshRef.current.rotation.y = rotAngle * 1.06;
     }
   });
 
@@ -251,6 +265,7 @@ export function EarthRenderer({
   isSelected,
   onClick,
   parentBody,
+  getSimulationTime,
 }: EarthRendererProps) {
   useEffect(() => {
     void planetAssetManager.loadMetadata('earth');
@@ -279,6 +294,7 @@ export function EarthRenderer({
           isSelected={isSelected}
           onClick={onClick}
           parentBody={parentBody}
+          getSimulationTime={getSimulationTime}
           meshPath={meshPath}
           nativeRadius={nativeRadius}
         />

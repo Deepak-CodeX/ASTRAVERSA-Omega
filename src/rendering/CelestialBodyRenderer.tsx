@@ -22,6 +22,7 @@ interface CelestialBodyRendererProps {
   isSelected: boolean;
   onClick: () => void;
   parentBody?: CelestialBody;
+  getSimulationTime?: () => number;
 }
 
 function MoonRenderer({
@@ -82,6 +83,7 @@ export function CelestialBodyRenderer({
   isSelected,
   onClick,
   parentBody,
+  getSimulationTime,
 }: CelestialBodyRendererProps) {
   return (
     <>
@@ -96,6 +98,7 @@ export function CelestialBodyRenderer({
             isSelected={isSelected}
             onClick={onClick}
             parentBody={parentBody}
+            getSimulationTime={getSimulationTime}
           />
         </>
       )}

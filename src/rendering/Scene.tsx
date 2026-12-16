@@ -125,6 +125,7 @@ function SceneContent({ engine, bodies, selectedId, onSelect }: SceneContentProp
             isSelected={body.id === selectedId}
             onClick={() => onSelect(body.id)}
             parentBody={parentBody}
+            getSimulationTime={() => engine.clock.simulationTime}
           />
         );
       })}

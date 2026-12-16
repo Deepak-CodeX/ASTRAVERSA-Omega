@@ -30,6 +30,7 @@ interface PlanetRendererProps {
   isSelected: boolean;
   onClick: () => void;
   parentBody?: CelestialBody;
+  getSimulationTime?: () => number;
 }
 
 /**
@@ -49,7 +50,13 @@ function planetVisualRadius(physicalRadius: number): number {
   return Math.max(visual, 0.14);
 }
 
-export function PlanetRenderer({ body, isSelected, onClick, parentBody }: PlanetRendererProps) {
+export function PlanetRenderer({
+  body,
+  isSelected,
+  onClick,
+  parentBody,
+  getSimulationTime,
+}: PlanetRendererProps) {
   const groupRef = useRef<Group>(null);
 
   const visualRadius = planetVisualRadius(body.radius);
@@ -85,6 +92,7 @@ export function PlanetRenderer({ body, isSelected, onClick, parentBody }: Planet
           isSelected={isSelected}
           onClick={onClick}
           parentBody={parentBody}
+          getSimulationTime={getSimulationTime}
         />
       ) : (
         <PlanetaryTerrainMesh

@@ -143,27 +143,30 @@ export class PlanetAssetManager {
   }
 
   /**
-   * Load and cache a Three.js Texture with proper colorSpace and wrapping.
+   * Load and cache a Three.js Texture with proper colorSpace, flipY, and wrapping.
    */
   loadTexture(
     path: string,
-    options: { isColorMap?: boolean } = {}
+    options: { isColorMap?: boolean; flipY?: boolean } = {}
   ): THREE.Texture | null {
     if (!path) return null;
 
-    const cached = this.textureCache.get(path);
+    const flipY = options.flipY ?? true;
+    const cacheKey = `${path}::flipY=${flipY}`;
+    const cached = this.textureCache.get(cacheKey);
     if (cached) return cached;
 
     const loader = this.getTextureLoader();
     if (!loader) return null;
 
     const texture = loader.load(path);
+    texture.flipY = flipY;
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.ClampToEdgeWrapping;
     texture.colorSpace = options.isColorMap ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.anisotropy = this.qualityProfile === 'ULTRA' ? 16 : this.qualityProfile === 'HIGH' ? 8 : 4;
 
-    this.textureCache.set(path, texture);
+    this.textureCache.set(cacheKey, texture);
     return texture;
   }
 
