@@ -44,28 +44,28 @@ export function RingRenderer({ body, visualRadius }: RingRendererProps) {
     body.planetProperties?.ringSystem?.outerRadiusMeters ??
     body.ringSystem?.outerRadiusMeters;
 
-  // If body has no ring parameters, do not render
-  if (!innerMeters || !outerMeters || outerMeters <= innerMeters) {
-    return null;
-  }
+  const hasRings = Boolean(innerMeters && outerMeters && outerMeters > innerMeters);
 
   // Scale ring visual dimensions proportionally to the planet's visual radius hierarchy
   const planetPhysicalRadius = body.radius > 0 ? body.radius : 6e7;
-  const innerRatio = innerMeters / planetPhysicalRadius;
-  const outerRatio = outerMeters / planetPhysicalRadius;
-
-  const innerVisual = visualRadius * innerRatio;
-  const outerVisual = visualRadius * outerRatio;
+  const innerVisual = hasRings ? visualRadius * ((innerMeters as number) / planetPhysicalRadius) : 0;
+  const outerVisual = hasRings ? visualRadius * ((outerMeters as number) / planetPhysicalRadius) : 0;
 
   // Retrieve obliquity tilt (defaulting to 0)
   const obliquityRad = PLANETARY_OBLIQUITY_RAD[bodyId] ?? 0;
 
-  // Retrieve concentric procedural alpha/albedo texture
+  // Retrieve concentric procedural alpha/albedo texture unconditionally (Rules of Hooks)
   const ringTexture = useMemo(() => {
+    if (!hasRings || outerVisual <= 0) return null;
     const ratio = innerVisual / outerVisual;
     const defaultColor = manifest?.baseColor ?? '#e4d5b7';
     return getRingTexture(bodyId, ratio, defaultColor);
-  }, [bodyId, innerVisual, outerVisual, manifest?.baseColor]);
+  }, [hasRings, bodyId, innerVisual, outerVisual, manifest?.baseColor]);
+
+  // If body has no ring parameters, do not render
+  if (!hasRings) {
+    return null;
+  }
 
   return (
     <group rotation={[0, 0, obliquityRad]}>

@@ -7,7 +7,7 @@
  * 3. Photometric specular and roughness shading
  */
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Mesh } from 'three';
 import type { CelestialBody } from '../../universe/CelestialBody';
 import { createDisplacedTerrainGeometry } from './planetaryTerrainGeometry';
@@ -34,6 +34,13 @@ export function PlanetaryTerrainMesh({
   const geometry = useMemo(() => {
     return createDisplacedTerrainGeometry(body, visualRadius);
   }, [body.id, body.geology?.dem?.productId, visualRadius]);
+
+  // Dispose displaced BufferGeometry on change or unmount to avoid GPU memory leaks
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+    };
+  }, [geometry]);
 
   // Retrieve or generate procedural albedo texture
   const texture = useMemo(() => {

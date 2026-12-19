@@ -121,13 +121,41 @@ describe('Mission 005B Phase 2 — 3D Planetary Terrain Displacement', () => {
       // Measurable total relief
       expect(maxR - minR).toBeGreaterThan(0.005);
     });
+
+    it('aligns terrain longitude displacement with equirectangular SphereGeometry UV coordinates', () => {
+      const uv = geometry.attributes.uv;
+      let olympusMaxR = -Infinity;
+      let hellasMinR = Infinity;
+
+      for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i);
+        const y = position.getY(i);
+        const z = position.getZ(i);
+        const r = Math.sqrt(x * x + y * y + z * z);
+        const latDeg = Math.asin(Math.max(-1, Math.min(1, y / r))) * (180.0 / Math.PI);
+        const lonDeg = (uv.getX(i) * 360.0) % 360.0;
+
+        // Olympus Mons texture/geography region (~18.65°N, ~226.2°E)
+        if (Math.abs(latDeg - 18.65) < 12 && Math.abs(lonDeg - 226.2) < 12) {
+          if (r > olympusMaxR) olympusMaxR = r;
+        }
+        // Hellas Planitia texture/geography region (~-42.4°N, ~70.5°E)
+        if (Math.abs(latDeg + 42.4) < 15 && Math.abs(lonDeg - 70.5) < 15) {
+          if (r < hellasMinR) hellasMinR = r;
+        }
+      }
+
+      expect(olympusMaxR).toBeGreaterThan(visualRadius);
+      expect(hellasMinR).toBeLessThan(visualRadius);
+    });
   });
 
   describe('Moon LOLA Terrain Mesh', () => {
     const geometry = createDisplacedTerrainGeometry(moonBody, visualRadius, DEFAULT_TERRAIN_EXAGGERATION);
     const position = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
 
-    it('reflects lunar farside highland vs nearside maria elevation dichotomy', () => {
+    it('reflects lunar farside highland vs nearside maria elevation dichotomy aligned with UV longitude', () => {
       let farsideMaxR = -Infinity;
       let nearsideMinR = Infinity;
 
@@ -136,10 +164,7 @@ describe('Mission 005B Phase 2 — 3D Planetary Terrain Displacement', () => {
         const y = position.getY(i);
         const z = position.getZ(i);
         const r = Math.sqrt(x * x + y * y + z * z);
-
-        const ux = x / r;
-        const uz = z / r;
-        const lonDeg = ((Math.atan2(ux, uz) * (180.0 / Math.PI)) + 360.0) % 360.0;
+        const lonDeg = (uv.getX(i) * 360.0) % 360.0;
 
         // Farside is around 180° lon [120°, 240°]
         if (lonDeg >= 120 && lonDeg <= 240) {
@@ -152,6 +177,7 @@ describe('Mission 005B Phase 2 — 3D Planetary Terrain Displacement', () => {
       }
 
       expect(farsideMaxR).toBeGreaterThan(visualRadius);
+      expect(nearsideMinR).toBeLessThan(visualRadius);
     });
   });
 

@@ -38,6 +38,7 @@ export function createDisplacedTerrainGeometry(
   // 64x64 segments provides crisp topographic relief at ~4k vertices
   const geometry = new THREE.SphereGeometry(visualRadius, 64, 64);
   const position = geometry.attributes.position;
+  const uv = geometry.attributes.uv;
   const count = position.count;
 
   const bodyRadiusMeters = (geology.meanRadiusKm > 0 ? geology.meanRadiusKm : 3390) * 1000.0;
@@ -54,11 +55,13 @@ export function createDisplacedTerrainGeometry(
     const uy = y / r;
     const uz = z / r;
 
-    // Convert unit vector to IAU planetocentric spherical coordinates
+    // Convert unit vector & UV to IAU planetocentric spherical coordinates aligned with equirectangular textures:
     // Latitude in [-90, +90] degrees (North pole along +Y)
     const latDeg = Math.asin(Math.max(-1, Math.min(1, uy))) * (180.0 / Math.PI);
-    // East Longitude in [0, 360) degrees
-    const lonDeg = ((Math.atan2(ux, uz) * (180.0 / Math.PI)) + 360.0) % 360.0;
+    // East Longitude in [0, 360) degrees aligned with SphereGeometry UVs (u = lon / 360, atan2(uz, -ux))
+    const lonDeg = uv
+      ? ((uv.getX(i) * 360.0) % 360.0 + 360.0) % 360.0
+      : ((Math.atan2(uz, -ux) * (180.0 / Math.PI)) + 360.0) % 360.0;
 
     // Sample analytical digital elevation model (in meters relative to datum)
     const elevationMeters = sampleElevationMeters(geology, latDeg, lonDeg) ?? 0;
