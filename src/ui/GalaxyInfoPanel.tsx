@@ -1632,6 +1632,65 @@ function SystemPlanetInfo({ body }: { body: CelestialBody }) {
         </>
       )}
 
+      {pp?.livingWorld && (
+        <>
+          <Divider />
+          <div style={styles.sectionHeader}>LIVING WORLDS — OCEANS, CLIMATE &amp; BIOSPHERE (MISSION 006)</div>
+          <InfoRow
+            label="HYDROLOGY"
+            value={pp.livingWorld.oceans.hydrologicalState.replace(/_/g, ' ')}
+            subvalue={
+              pp.livingWorld.oceans.hasSurfaceLiquidOcean
+                ? `Liquid Ocean: ${(pp.livingWorld.oceans.oceanCoverageFraction * 100).toFixed(1)}% · Mean Depth: ${formatNumber(pp.livingWorld.oceans.meanOceanDepthMeters, 0)} m`
+                : `Surface Ice Cover: ${(pp.livingWorld.oceans.cryosphereIceFraction * 100).toFixed(1)}%`
+            }
+          />
+          <InfoRow
+            label="SCALE HEIGHT"
+            value={
+              pp.livingWorld.climate.atmosphericScaleHeightMeters > 0
+                ? `${(pp.livingWorld.climate.atmosphericScaleHeightMeters / 1000).toFixed(2)} km`
+                : '0.00 km (Vacuum)'
+            }
+            subvalue={`Eq–Pole ΔT: ${pp.livingWorld.climate.equatorToPoleGradientK.toFixed(1)} K · Wind: ${pp.livingWorld.climate.characteristicWindSpeedMps.toFixed(1)} m/s`}
+          />
+          <InfoRow
+            label="CIRCULATION"
+            value={pp.livingWorld.climate.circulationRegime.replace(/_/g, ' ')}
+            subvalue={`Cloud Cover: ${(pp.livingWorld.climate.cloudCoverFraction * 100).toFixed(0)}% · ${pp.livingWorld.climate.precipitationRegime.replace(/_/g, ' ')}`}
+          />
+          <InfoRow
+            label="ENV SUITABILITY"
+            value={`${(pp.livingWorld.biosphere.habitabilityIndex * 100).toFixed(0)}% (${pp.livingWorld.biosphere.potentialClass.replace(/_/g, ' ')})`}
+            subvalue={`PAR 400–700 nm: ${(pp.livingWorld.biosphere.photosyntheticParFraction * 100).toFixed(1)}% · Chemosynthetic: ${pp.livingWorld.biosphere.chemosyntheticPotential}`}
+          />
+          <div style={styles.hzStatusRow}>
+            <span style={styles.label}>BIOSPHERE STATUS</span>
+            <span
+              style={{
+                ...styles.hzBadge,
+                color: pp.livingWorld.biosphere.isLifeConfirmed ? '#10b981' : '#94a3b8',
+                borderColor: pp.livingWorld.biosphere.isLifeConfirmed ? '#10b981' : '#64748b',
+                backgroundColor: pp.livingWorld.biosphere.isLifeConfirmed ? '#10b98118' : '#64748b18',
+              }}
+            >
+              {pp.livingWorld.biosphere.isLifeConfirmed
+                ? 'CONFIRMED BIOSPHERE (OBSERVED)'
+                : 'NO CONFIRMED BIOSIGNATURE'}
+            </span>
+          </div>
+          <div style={styles.disclaimerBox}>
+            <div style={styles.disclaimerTitle}>HABITABILITY VS BIOLOGICAL EVIDENCE</div>
+            <div style={styles.disclaimerText}>
+              • {pp.livingWorld.climate.climateSummary}.
+            </div>
+            <div style={styles.disclaimerText}>
+              • Environmental suitability ({pp.livingWorld.dataClass}) measures physical niche plausibility only and does NOT imply alien life or biosignatures.
+            </div>
+          </div>
+        </>
+      )}
+
       {body.geology && <PlanetaryGeologyInfo geology={body.geology} />}
     </>
   );

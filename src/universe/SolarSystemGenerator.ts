@@ -34,6 +34,7 @@ import {
   sampleBondAlbedo,
 } from '../astronomy/stellarPlanetaryCoupling';
 import { computePlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
+import { computeLivingWorldState } from '../astronomy/livingWorlds';
 import {
   getPlanetType,
   getPlanetTypeData,
@@ -291,6 +292,19 @@ export function generateSolarSystem(
       rng: envRng,
     });
 
+    // Derived Living World state (Oceans, Climate & Biosphere Indicators) using isolated seed (Mission 006)
+    const livingRng = new SeededRandom(planetRng.deriveSeed(1006));
+    const livingWorld = computeLivingWorldState({
+      bodyId: `planet-${seed}-${i}`,
+      planetType,
+      massKg: mass,
+      radiusMeters: radius,
+      environment,
+      insolationRelative,
+      stellarEffectiveTempK: star.starProperties!.temperature,
+      rng: livingRng,
+    });
+
     planets.push(createCelestialBody({
       id: `planet-${seed}-${i}`,
       name: planetName,
@@ -322,6 +336,7 @@ export function generateSolarSystem(
         insolationRelative,
         habitabilityStatus,
         environment,
+        livingWorld,
       },
     }));
   }

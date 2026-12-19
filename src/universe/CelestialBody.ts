@@ -21,6 +21,7 @@ import type {
 } from '../astronomy/stellarPlanetaryCoupling';
 import type { PlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
 import type { PlanetaryGeology } from '../astronomy/planetaryGeology';
+import type { LivingWorldState } from '../astronomy/livingWorlds';
 import type { ProvenanceRecord } from './AstronomicalProvenance';
 
 /**
@@ -73,6 +74,10 @@ export interface PlanetProperties {
   // Planetary Environment (Mission 005A)
   /** Planetary surface environment, atmosphere, and thermal regime */
   environment?: PlanetaryEnvironment;
+
+  // Living Worlds (Mission 006)
+  /** Planetary oceans, simplified climate dynamics, and non-speculative biosphere indicators */
+  livingWorld?: LivingWorldState;
 
   /** Planetary ring system properties (Mission 005B Phase 2) */
   ringSystem?: RingSystemProperties;

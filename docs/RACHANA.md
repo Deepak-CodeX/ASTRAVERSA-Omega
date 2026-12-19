@@ -103,6 +103,7 @@ Galaxy (Active Galaxy Mode: MILKY_WAY or ANANTARA)
 | `planetary` | Planetary type classification and orbital mechanics |
 | `planetaryEnvironment` | Surface gravity, escape velocity, atmospheric retention, 1D semi-grey greenhouse surface temperature, Clausius-Clapeyron water boiling curves, and physical thermal regimes (Mission 005A) |
 | `planetaryGeology` | Calibrated Digital Elevation Models (MGS MOLA MEGDR for Mars, LRO LOLA GDR for Moon), IAU WGPSN feature nomenclature catalogue, stratigraphic chronologies, haversine spatial queries, coordinate transforms (planetocentric to Cartesian/UV), and elevation sampling (Mission 005B) |
+| `livingWorlds` | Planetary hydrology & oceans, scale height, Rossby-number climate circulation, cloud/precipitation regimes, Planck PAR flux, and non-speculative habitability indicators (Mission 006) |
 
 **Dependencies:** None (pure data and functions)
 

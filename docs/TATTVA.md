@@ -592,6 +592,23 @@ Planets are classified into descriptive physical categories without equating the
 
 ---
 
+## Living Worlds — Oceans, Climate & Biosphere Indicators (Mission 006)
+
+### 1. Planetary Hydrology & Oceans
+- Surface liquid oceans require `PlanetType.ROCKY` and Mission 005A thermodynamic stability (`WaterPhaseState.LIQUID_STABLE`, $P_{\mathrm{surf}} \ge 6.12\text{ mbar}$, $273.15\text{ K} \le T_{\mathrm{surf}} \le T_{\mathrm{boil}}$).
+- Mean ocean depth and hypsometric surface coverage scale with volatile water inventory, surface gravity ($g$), and optional DEM topographic relief following Cowan & Abbot (2011), calibrated to Earth ($\sim 70.8\%$ coverage, $3,688\text{ m}$ mean depth).
+
+### 2. Simplified Climate & Atmospheric Circulation
+- **Scale Height:** $H = R T_{\mathrm{surf}} / (M_{\mathrm{mol}} g)$ using regime-appropriate mean molar masses ($\text{N}_2/\text{O}_2$, $\text{CO}_2$, or $\text{H}_2/\text{He}$).
+- **Rossby Circulation Classification:** $\mathrm{Ro} = U / (2\Omega R_p)$ using IAU/NASA J2000 sidereal rotation periods for canonical Solar System planets (`OBSERVED`) and a $24\text{ h}$ baseline for unmeasured/procedural worlds, distinguishing `VACUUM_EXOSPHERE`, `TIDALLY_SLOW_CIRCULATION`, `HADLEY_FERREL_CELLS`, and `ZONAL_BAND_JETS`.
+- **Limitations:** Does not solve 3D Navier–Stokes general circulation (GCM), synoptic baroclinic eddies, or carbonate-silicate weathering feedbacks.
+
+### 3. Habitability vs. Biological Evidence
+- Environmental suitability (`habitabilityIndex` $\in [0, 1]$) combines thermal, liquid-water, atmospheric-retention, and stellar-flux sub-scores alongside numerical Planck integration of Photosynthetically Active Radiation ($400\text{–}700\text{ nm}$).
+- **Non-Conflation Guarantee:** Only Earth (`id === 'earth'`) carries `CONFIRMED_BIOSPHERE` (`OBSERVED`). High-scoring exoplanet or procedural analogues remain explicitly classified as `NO_CONFIRMED_BIOSIGNATURE`.
+
+---
+
 ## Scale Hierarchy
 
 | Scale | Represented Objects | Physics | Rendering |

@@ -91,11 +91,13 @@ Universe (seed)
 |---------|------|--------|
 | 001 | **Project Genesis** — Birth of a Solar System | ✅ Complete |
 | 002 | **Prarambha** — From Solar System to Galaxy | ✅ Complete |
-| 003 | Celestial Mechanics — Orbits Refined | 🔮 Planned |
-| 004 | Stellar Evolution — Life and Death of Stars | 🔮 Planned |
+| 003 | **Gati** — Celestial Mechanics & Observatory | ✅ Complete |
+| 004 | **Stellar Evolution** — Life, Death & Radiative Coupling | ✅ Complete |
+| 005 | **Planetary Science** — Environments, Geology, Surfaces & Rings | ✅ Complete |
+| 006 | **Living Worlds** — Oceans, Weather & Biosphere Indicators | ✅ Complete |
 
 ---
 
 ## License
 
-This project is private and not yet licensed for distribution.
+Licensed under **CC0 1.0 Universal** (see [LICENSE](LICENSE)). External planetary assets carry their respective NASA / MIT / CC attributions under `public/assets/licenses/`.

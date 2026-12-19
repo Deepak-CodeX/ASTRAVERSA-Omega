@@ -63,9 +63,23 @@ export function PlanetRenderer({
   const planetType = body.planetProperties?.planetType;
   const isGasGiant = planetType === PlanetType.GAS_GIANT || planetType === PlanetType.ICE_GIANT;
   const isEarth = body.id.toLowerCase() === 'earth';
+  const livingWorld = body.planetProperties?.livingWorld;
+  const cloudFraction = livingWorld?.climate.cloudCoverFraction ?? 0;
   const hasAtmosphere =
     !isEarth &&
-    (isGasGiant || (body.planetProperties?.environment?.surfacePressureBar ?? 0) > 0.05);
+    (isGasGiant ||
+      (body.planetProperties?.environment?.surfacePressureBar ?? 0) > 0.05 ||
+      cloudFraction > 0.12);
+  const atmosphereColor = isGasGiant
+    ? body.color
+    : livingWorld?.oceans.hasSurfaceLiquidOcean
+    ? '#60a5fa'
+    : livingWorld?.oceans.hydrologicalState === 'FROZEN_CRYOSPHERE'
+    ? '#93c5fd'
+    : '#cbd5e1';
+  const atmosphereOpacity = isGasGiant
+    ? 0.12
+    : Math.min(0.28, 0.10 + cloudFraction * 0.22);
 
   // Update Three.js object coordinates per-frame for smooth 60 FPS orbital motion
   useFrame(() => {
@@ -107,14 +121,14 @@ export function PlanetRenderer({
       {/* Planetary Ring System (Saturn, Jupiter, Uranus, Neptune) */}
       <RingRenderer body={body} visualRadius={visualRadius} />
 
-      {/* Atmospheric Scattering Layer (for worlds with atmospheres) */}
+      {/* Atmospheric Scattering & Climate Cloud Envelope (for non-Earth worlds with atmospheres) */}
       {hasAtmosphere && (
         <mesh>
           <sphereGeometry args={[visualRadius * 1.06, 24, 24]} />
           <meshBasicMaterial
-            color={isGasGiant ? body.color : '#60a5fa'}
+            color={atmosphereColor}
             transparent
-            opacity={isGasGiant ? 0.12 : 0.18}
+            opacity={atmosphereOpacity}
             depthWrite={false}
           />
         </mesh>

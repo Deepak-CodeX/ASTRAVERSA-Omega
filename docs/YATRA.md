@@ -319,23 +319,26 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 
 ---
 
-## 🔮 Mission 006 — LIVING WORLDS
+## ✅ Mission 006 — LIVING WORLDS
 
 ### "Oceans, Weather, and Life"
 
-**Status:** Planned
+**Status:** ✅ Complete (Scientific Vertical Slice)
 
-**Objective:** Dynamic planetary environments.
+**Objective:** Dynamic planetary hydrology, simplified climate circulation/weather dynamics, and non-speculative habitability & biosphere indicators driven by authoritative stellar and planetary state.
 
-**Key Features:**
+**Delivered:**
 
-- Ocean modeling
-- Simplified climate simulation
-- Weather patterns
-- Habitability zones
-- Basic biosphere indicators
+- [x] **Oceans & Planetary Hydrology (`src/astronomy/livingWorlds.ts`):** Liquid water thermodynamic gating (`WaterPhaseState.LIQUID_STABLE`), Cowan & Abbot (2011) self-compacting ocean basin depth scaling ($d_{\mathrm{mean}} \approx 3,688\text{ m}$ for Earth), hypsometric coverage fraction ($f_{\mathrm{ocean}} \approx 70.8\%$ for Earth, modulated by optional DEM relief), Budyko-Sellers cryosphere ice taper, and hydrological regimes (`OCEAN_WORLD`, `LIQUID_OCEANS`, `ARCHIPELAGO_BASINS`, `FROZEN_CRYOSPHERE`, `DESICCATED_ARID`, `GASEOUS_ENVELOPE`).
+- [x] **Simplified Climate & Weather Dynamics (`src/astronomy/livingWorlds.ts`):** Ideal-gas atmospheric scale height ($H = R T / (M g)$, $\sim 8.4\text{ km}$ for Earth), pressure/ocean-damped equator-to-pole temperature gradient ($\Delta T_{\mathrm{EP}}$), characteristic baroclinic wind speed, planetary Rossby number ($\mathrm{Ro} = U / (2\Omega R_p)$), circulation regimes (`VACUUM_EXOSPHERE`, `TIDALLY_SLOW_CIRCULATION`, `HADLEY_FERREL_CELLS`, `ZONAL_BAND_JETS`), cloud cover fraction, and precipitation regimes.
+- [x] **Habitability & Biosphere Indicators:** Transparent 4-factor environmental suitability index (`thermalScore`, `waterScore`, `atmosphereScore`, `radiationScore`), numerical Planck law integration for Photosynthetically Active Radiation (`PAR 400–700 nm`, $\sim 37\%$ for G2V Sun), chemosynthetic gradient index, and strict epistemic separation between `CONFIRMED_BIOSPHERE` (observed Earth only) and `NO_CONFIRMED_BIOSIGNATURE` (`MODEL` environmental niches).
+- [x] **Simulation & UI Integration:** Authoritative per-epoch recomputation in `SimulationEngine.updatePlanetaryCoupling()`, deterministic seeded initialization (`planetRng.deriveSeed(1006)`) in `SolarSystemGenerator.ts`, state-driven atmospheric opacity/tint in `PlanetRenderer.tsx`, and full Mission 006 readout card in `GalaxyInfoPanel.tsx`.
+- [x] **Verification:** 11 deterministic tests in `tests/livingWorlds.test.ts` covering Earth oceans/climate, Mars cryosphere, Red Giant ocean boil-off, Planck PAR integration, and Earth vs exoplanet biosphere separation; full suite of 31 test files, 422 tests passing (`0` failures), clean `tsc --noEmit`, and clean `npm run build`.
 
-**Dependencies:** Mission 005 complete
+**Known Limitations:**
+
+- Uses 1D/0D analytical climate and Rossby scaling rather than 3D general circulation fluid dynamics (GCM) or thermohaline ocean transport.
+- Environmental habitability scores quantify physical niche plausibility only and never claim alien biosignatures or confirmed life outside Earth.
 
 ---
 

@@ -21,7 +21,7 @@ import {
 } from '../physics/orbitalElements';
 import { CelestialBodyType, type CelestialBody } from '../universe/CelestialBody';
 import { G, SOLAR_MASS, secondsToYears } from '../astronomy/constants';
-import { computeStellarEvolution } from '../astronomy/stellarEvolution';
+import { computeStellarEvolution, StellarEvolutionPhase } from '../astronomy/stellarEvolution';
 import type { SpectralClass } from '../astronomy/stellar';
 import {
   computeHabitableZone,
@@ -32,6 +32,7 @@ import {
   getDefaultBondAlbedo,
 } from '../astronomy/stellarPlanetaryCoupling';
 import { computePlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
+import { computeLivingWorldState } from '../astronomy/livingWorlds';
 
 /**
  * Simulation engine state.
@@ -404,6 +405,27 @@ export class SimulationEngine {
           orbitalDistanceMeters: dist,
           albedo,
           surfacePressureBar: pp.environment?.surfacePressureBar,
+        });
+
+        // Dynamically update Mission 006 Living World oceans, climate, and biosphere indicators
+        const phase = star.starProperties.evolution?.phase;
+        const isStellarRemnant =
+          phase === StellarEvolutionPhase.WHITE_DWARF ||
+          phase === StellarEvolutionPhase.NEUTRON_STAR ||
+          phase === StellarEvolutionPhase.STELLAR_BLACK_HOLE;
+
+        pp.livingWorld = computeLivingWorldState({
+          bodyId: body.id,
+          planetType: pp.planetType,
+          massKg: body.mass,
+          radiusMeters: body.radius,
+          environment: pp.environment,
+          insolationRelative: pp.insolationRelative,
+          stellarEffectiveTempK: temperature,
+          isStellarRemnant,
+          geology: body.geology,
+          rotationPeriodSeconds: pp.livingWorld?.rotationPeriodSeconds,
+          waterInventoryEarthOceans: pp.livingWorld?.oceans.waterInventoryEarthOceans,
         });
       }
     }
