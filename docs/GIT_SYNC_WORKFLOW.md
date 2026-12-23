@@ -10,22 +10,17 @@
 
 ---
 
-## Mandatory Development Completion Protocol
+## Mandatory Final Workflow (`npm run sync:main`)
 
-Every completed feature, bug fix, refactor, documentation update, or milestone must complete **all** steps below before being declared done:
+Every completed feature, bug fix, refactor, documentation update, or milestone must execute `npm run sync:main` as its mandatory final step (governed by repository-root [AGENTS.md](../AGENTS.md)):
 
 1. Inspect `git status --short --branch` and `git diff`.
-2. Run full verification:
-   - `npm run test`
-   - `npx tsc --noEmit`
-   - `npm run build`
-3. Stage only intended project files (`git add <files>`).
-4. Commit on `main` with a descriptive conventional commit message.
-5. Push fast-forward only (`git push origin main` — **never** `--force`) or run `npm run sync:main`.
-6. Verify remote alignment:
-   - `git rev-parse HEAD`
-   - `git ls-remote origin refs/heads/main`
-   - Confirm full 40-character SHAs match and working tree is clean.
+2. Run verification (`npm run test`, `npx tsc --noEmit`, `npm run build`) and resolve all errors before committing.
+3. Stage only intended project files (`git add <files>`) and commit on `main`.
+4. **Immediately execute `npm run sync:main`** (do not rely passively on the `post-commit` reminder).
+5. Verify post-sync state (`git rev-parse HEAD`, `git ls-remote origin refs/heads/main`, exact full-SHA match, clean working tree).
+
+If synchronization fails, preserve the local commit and explicitly report that the task is **committed locally on `main` (`<sha>`) but NOT synchronized with GitHub**.
 
 ---
 
@@ -48,6 +43,6 @@ Installs repository hooks into `.git/hooks/`:
 
 ## Machine & Agent Operational Dependencies
 
-- On a fresh clone, run `npm run hooks:install` once to activate `.git/hooks/pre-push` and `.git/hooks/post-commit` (Git does not track `.git/hooks/*` automatically for security).
+- `npm install` automatically installs `.git/hooks/pre-push` and `.git/hooks/post-commit` via the `prepare` lifecycle script in `package.json`, and `npm run sync:main` checks/installs missing hooks automatically as well.
 - Pushing requires valid `Deepak-CodeX` credentials in the host's Git Credential Manager and outbound HTTPS connectivity to `github.com`.
-- Because `post-commit` intentionally avoids pushing unverified code automatically, committing and running `npm run sync:main` (or `git push origin main`) remains an explicit final step performed by the developer or agent after verification passes.
+- Because `post-commit` intentionally avoids pushing unverified code automatically, the coding agent or developer **must** invoke `npm run sync:main` before declaring any task complete.

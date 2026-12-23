@@ -1,4 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   EXPECTED_BRANCH,
   EXPECTED_REMOTE_NAME,
@@ -39,7 +41,17 @@ if (!isExpectedRemoteUrl(remoteUrl)) {
   process.exit(1);
 }
 
-// 3. Require clean working tree (never discard, reset, or auto-commit uncommitted changes)
+// 3. Ensure local Git hooks are installed automatically
+const hooksDir = path.join(process.cwd(), '.git', 'hooks');
+if (
+  fs.existsSync(hooksDir) &&
+  (!fs.existsSync(path.join(hooksDir, 'pre-push')) ||
+    !fs.existsSync(path.join(hooksDir, 'post-commit')))
+) {
+  runCommand('node', ['scripts/install-git-hooks.mjs'], 'ensure Git hooks installed');
+}
+
+// 4. Require clean working tree (never discard, reset, or auto-commit uncommitted changes)
 const porcelain = runGit(['status', '--porcelain=v1']);
 if (porcelain.length > 0) {
   console.error('[sync:main] ABORTED: Working tree is not clean. Commit or review changes first:');

@@ -5,8 +5,8 @@ const repoRoot = process.cwd();
 const hooksDir = path.join(repoRoot, '.git', 'hooks');
 
 if (!fs.existsSync(hooksDir)) {
-  console.error('Error: .git/hooks directory not found. Run from repository root.');
-  process.exit(1);
+  console.log('Skipping Git hook installation: .git/hooks directory not present.');
+  process.exit(0);
 }
 
 const hooks = [
