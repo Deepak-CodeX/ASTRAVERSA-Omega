@@ -342,11 +342,33 @@ ASTRAVERSA Ω is developed through a series of **Missions** — focused mileston
 
 ---
 
+## ✅ Mission 007 — GENESIS OF LIFE
+
+### "Prebiotic Chemistry, Compartments & Exploratory Emergence"
+
+**Status:** ✅ Complete (First Scientific Vertical Slice)
+
+**Objective:** Scientifically disciplined, deterministic exploration of prebiotic environmental prerequisites, chemical scenarios, primitive compartments, and non-chronological emergence stages without fabricating measurements or alien life.
+
+**Delivered:**
+
+- [x] **Prebiotic Environment & Geochemical Assessment (`src/astronomy/abiogenesis.ts`):** Evaluates liquid-water solvent stability, temperature compatibility, atmospheric redox regimes, radiation stress, CHNOPS feedstock status (with unmeasured molecular concentrations explicitly `null`), and four energy gradients (`hydrothermalRedox`, `atmosphericElectricalDischarge`, `uvPhotochemistry`, `tidalWetDryCycling`) reusing Mission 005A/006 outputs.
+- [x] **Curated Prebiotic Chemistry Scenarios:** Models Miller (1953) reducing spark-discharge synthesis (`10.1126/science.117.3046.528`), Powner, Gerland & Sutherland (2009) wet-dry phosphate-buffered pyrimidine ribonucleotide chemistry (`10.1038/nature08013`), and seafloor hydrothermal gradients (`https://astrobiology.nasa.gov/research/`) with explicit applicability limits.
+- [x] **Compartment & Emergence Model:** Evaluates amphiphile vesicle bilayer feasibility (`isLivingOrganism: false` explicit safeguard) and 6 non-chronological exploratory stages (`PREBIOTIC_ENVIRONMENT` through `REPLICATION_CANDIDATE`) gated solely on physical/chemical state (never advancing merely with elapsed time).
+- [x] **Engine, Generator & UI Integration:** Deterministic child seed (`planetRng.deriveSeed(1007)`) in `SolarSystemGenerator.ts`, input-change-gated recomputation in `SimulationEngine.updatePlanetaryCoupling()`, and focused `GENESIS OF LIFE — PREBIOTIC CHEMISTRY (MISSION 007)` readout card in `GalaxyInfoPanel.tsx`.
+- [x] **Verification:** 10 targeted tests in `tests/abiogenesis.test.ts`; full suite of **33 test files, 436 tests passed**, clean `npx tsc --noEmit`, and clean `npm run build`.
+
+**Known Limitations:**
+
+- Evaluates physical and scenario prerequisites only; does not solve kinetic reaction networks, simulate evolving genetic polymers, or claim abiogenesis is solved.
+- Does not compute a probability of life; Earth remains `CONFIRMED_BIOSPHERE` (`OBSERVED`) while all non-Earth scenarios remain unconfirmed (`HYPOTHETICAL` / `MODEL`).
+
+---
+
 ## 🔮 Future Missions (Outline)
 
 | Mission | Title | Focus |
 | --------- | ------- | ------- |
-| 007 | Genesis of Life | Abiogenesis, simple organisms |
 | 008 | Tree of Life | Genetics, evolution, speciation |
 | 009 | Ecosystems | Food webs, population dynamics |
 | 010 | Awakening | Intelligence, tool use |

@@ -35,6 +35,7 @@ import {
 } from '../astronomy/stellarPlanetaryCoupling';
 import { computePlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
 import { computeLivingWorldState } from '../astronomy/livingWorlds';
+import { computeAbiogenesisAssessment } from '../astronomy/abiogenesis';
 import {
   getPlanetType,
   getPlanetTypeData,
@@ -305,6 +306,20 @@ export function generateSolarSystem(
       rng: livingRng,
     });
 
+    // Derived Prebiotic Chemistry & Protocell Model (Mission 007) using isolated seed
+    const abioRng = new SeededRandom(planetRng.deriveSeed(1007));
+    const abiogenesis = computeAbiogenesisAssessment({
+      bodyId: `planet-${seed}-${i}`,
+      planetType,
+      massKg: mass,
+      radiusMeters: radius,
+      environment,
+      livingWorld,
+      insolationRelative,
+      stellarEffectiveTempK: star.starProperties!.temperature,
+      rng: abioRng,
+    });
+
     planets.push(createCelestialBody({
       id: `planet-${seed}-${i}`,
       name: planetName,
@@ -337,6 +352,7 @@ export function generateSolarSystem(
         habitabilityStatus,
         environment,
         livingWorld,
+        abiogenesis,
       },
     }));
   }

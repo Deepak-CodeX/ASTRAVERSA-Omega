@@ -22,6 +22,7 @@ import type {
 import type { PlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
 import type { PlanetaryGeology } from '../astronomy/planetaryGeology';
 import type { LivingWorldState } from '../astronomy/livingWorlds';
+import type { AbiogenesisAssessment } from '../astronomy/abiogenesis';
 import type { ProvenanceRecord } from './AstronomicalProvenance';
 
 /**
@@ -78,6 +79,10 @@ export interface PlanetProperties {
   // Living Worlds (Mission 006)
   /** Planetary oceans, simplified climate dynamics, and non-speculative biosphere indicators */
   livingWorld?: LivingWorldState;
+
+  // Genesis of Life (Mission 007)
+  /** Exploratory prebiotic chemistry, compartment models, and emergence-stage plausibility */
+  abiogenesis?: AbiogenesisAssessment;
 
   /** Planetary ring system properties (Mission 005B Phase 2) */
   ringSystem?: RingSystemProperties;

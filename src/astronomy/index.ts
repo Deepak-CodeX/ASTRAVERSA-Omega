@@ -10,3 +10,4 @@ export * from './stellarPlanetaryCoupling';
 export * from './planetaryEnvironment';
 export * from './planetaryGeology';
 export * from './livingWorlds';
+export * from './abiogenesis';

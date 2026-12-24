@@ -609,6 +609,25 @@ Planets are classified into descriptive physical categories without equating the
 
 ---
 
+## Genesis of Life — Prebiotic Chemistry & Protocell Model (Mission 007)
+
+### 1. Prebiotic Environment & Geochemical Gradients
+- Reuses Mission 005A (`PlanetaryEnvironment`) and Mission 006 (`LivingWorldState`) without duplicating hydrology or thermal solvers.
+- Evaluates four distinct physical energy/concentration gradients: seafloor hydrothermal redox (rocky mass $\ge 0.15 M_\oplus$ beneath liquid ocean), atmospheric electrical discharge ($P_{\mathrm{surf}} \ge 0.05\text{ bar}$, cloud cover $\ge 0.15$), stellar UV photochemistry ($T_{\mathrm{eff}} \ge 3600\text{ K}$, non-opaque clouds), and subaerial wet-dry cycling ($0.01 < f_{\mathrm{ocean}} < 0.95$, requiring exposed landmasses).
+
+### 2. Exploratory Prebiotic Chemistry & Compartment Models
+- **Miller–Urey Spark-Discharge Analogue** ([Miller 1953](https://doi.org/10.1126/science.117.3046.528)): Requires reducing-to-neutral gas scenarios, liquid solvent, and lightning-capable convective atmospheres; degrades in oxidized/hyperthermic atmospheres.
+- **Wet-Dry Phosphate-Buffered Pyrimidine Ribonucleotide Route** ([Powner, Gerland & Sutherland 2009](https://doi.org/10.1038/nature08013)): Requires shoreline wet-dry cycles, UV photochemistry, and silicate-inferred phosphate buffering; does **not** constitute a complete RNA-world pathway.
+- **Hydrothermal Vent Gradient** ([NASA Astrobiology](https://astrobiology.nasa.gov/research/)): Operates beneath liquid ocean columns (including pelagic ocean worlds), independent of surface UV/shorelines.
+- **Amphiphile Compartments:** Evaluates bilayer temperature stability ($273.15\text{–}355\text{ K}$) and concentration mechanisms; explicitly tags `isLivingOrganism = false` and records divalent-cation ($Mg^{2+}/Ca^{2+}$) osmotic instability uncertainty.
+
+### 3. Epistemic Boundaries & Limitations
+- **Unmeasured Quantities:** In-situ molecular concentrations and reaction yields remain explicitly `null` (never fabricated).
+- **Non-Chronological Model Stages:** Six exploratory states (`PREBIOTIC_ENVIRONMENT` through `REPLICATION_CANDIDATE`) reflect physical prerequisite compatibility only and never advance merely because simulation time passes.
+- **No Life Probability Metric:** Does not compute or present a single numerical probability of abiogenesis or life. Earth retains `CONFIRMED_BIOSPHERE` (`OBSERVED`), while prebiotic origin routes remain `MODEL` / `HYPOTHETICAL`.
+
+---
+
 ## Scale Hierarchy
 
 | Scale | Represented Objects | Physics | Rendering |

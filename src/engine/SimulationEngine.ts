@@ -33,6 +33,7 @@ import {
 } from '../astronomy/stellarPlanetaryCoupling';
 import { computePlanetaryEnvironment } from '../astronomy/planetaryEnvironment';
 import { computeLivingWorldState } from '../astronomy/livingWorlds';
+import { computeAbiogenesisAssessment } from '../astronomy/abiogenesis';
 
 /**
  * Simulation engine state.
@@ -396,6 +397,9 @@ export class SimulationEngine {
         pp.insolationRelative = computeRelativeInsolation(pp.insolationFlux);
         pp.habitabilityStatus = classifyHabitability(dist, hz);
 
+        const prevEnv = pp.environment;
+        const prevLiving = pp.livingWorld;
+
         // Dynamically update planetary surface environment and thermal regime (Mission 005A)
         pp.environment = computePlanetaryEnvironment({
           planetType: pp.planetType,
@@ -427,6 +431,31 @@ export class SimulationEngine {
           rotationPeriodSeconds: pp.livingWorld?.rotationPeriodSeconds,
           waterInventoryEarthOceans: pp.livingWorld?.oceans.waterInventoryEarthOceans,
         });
+
+        // Recompute Mission 007 prebiotic chemistry assessment only when relevant physical inputs change
+        const abioInputsChanged =
+          !pp.abiogenesis ||
+          prevEnv?.surfaceTemperatureK !== pp.environment.surfaceTemperatureK ||
+          prevEnv?.surfacePressureBar !== pp.environment.surfacePressureBar ||
+          prevEnv?.waterPhaseState !== pp.environment.waterPhaseState ||
+          prevLiving?.oceans.oceanCoverageFraction !== pp.livingWorld.oceans.oceanCoverageFraction ||
+          prevLiving?.climate.cloudCoverFraction !== pp.livingWorld.climate.cloudCoverFraction;
+
+        if (abioInputsChanged) {
+          pp.abiogenesis = computeAbiogenesisAssessment({
+            bodyId: body.id,
+            planetType: pp.planetType,
+            massKg: body.mass,
+            radiusMeters: body.radius,
+            environment: pp.environment,
+            livingWorld: pp.livingWorld,
+            insolationRelative: pp.insolationRelative,
+            stellarEffectiveTempK: temperature,
+            isStellarRemnant,
+            geology: body.geology,
+            preferredScenarioId: pp.abiogenesis?.selectedScenario.scenarioId,
+          });
+        }
       }
     }
   }

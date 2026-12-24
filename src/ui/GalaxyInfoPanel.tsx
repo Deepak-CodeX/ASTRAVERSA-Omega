@@ -1691,6 +1691,78 @@ function SystemPlanetInfo({ body }: { body: CelestialBody }) {
         </>
       )}
 
+      {pp?.abiogenesis && (
+        <>
+          <Divider />
+          <div style={styles.sectionHeader}>GENESIS OF LIFE — PREBIOTIC CHEMISTRY (MISSION 007)</div>
+          <InfoRow
+            label="MODEL STAGE"
+            value={pp.abiogenesis.highestModelStage.replace(/_/g, ' ')}
+            subvalue={`Evidence Class: ${pp.abiogenesis.epistemicClass} (Non-chronological scenario, not probability)`}
+          />
+          <InfoRow
+            label="PREREQUISITES"
+            value={`Water: ${pp.abiogenesis.environment.hasStableLiquidWater ? 'Liquid Solvent' : 'Absent'} · Temp: ${pp.abiogenesis.environment.temperatureCompatibility.replace(/_/g, ' ')}`}
+            subvalue={`Redox: ${pp.abiogenesis.environment.redoxRegime.replace(/_/g, ' ')} · Radiation: ${pp.abiogenesis.environment.radiationStress}`}
+          />
+          <InfoRow
+            label="ENERGY GRADIENTS"
+            value={
+              [
+                pp.abiogenesis.environment.energyGradients.tidalWetDryCycling && 'Wet–Dry',
+                pp.abiogenesis.environment.energyGradients.hydrothermalRedox && 'Hydrothermal',
+                pp.abiogenesis.environment.energyGradients.atmosphericElectricalDischarge && 'Lightning',
+                pp.abiogenesis.environment.energyGradients.uvPhotochemistry && 'UV Photochem',
+              ]
+                .filter(Boolean)
+                .join(' · ') || 'None Available'
+            }
+            subvalue={`Concentrations: ${pp.abiogenesis.environment.measuredConcentrationsPpm ?? 'Unmeasured (Scenario Parameters Only)'}`}
+          />
+          <InfoRow
+            label="SCENARIO"
+            value={pp.abiogenesis.selectedScenario.scenarioName}
+            subvalue={
+              pp.abiogenesis.selectedScenario.limitingFactors.length > 0
+                ? `Limits: ${pp.abiogenesis.selectedScenario.limitingFactors[0]}`
+                : 'Scenario physical prerequisites satisfied'
+            }
+          />
+          <InfoRow
+            label="COMPARTMENT"
+            value={`${pp.abiogenesis.compartmentModel.vesicleFeasibility} (Not a Living Organism)`}
+            subvalue={pp.abiogenesis.compartmentModel.compartmentMechanism}
+          />
+          <div style={styles.hzStatusRow}>
+            <span style={styles.label}>LIFE CONFIRMATION</span>
+            <span
+              style={{
+                ...styles.hzBadge,
+                color: pp.abiogenesis.confirmedBiosphereStatus === 'CONFIRMED_BIOSPHERE' ? '#10b981' : '#f59e0b',
+                borderColor: pp.abiogenesis.confirmedBiosphereStatus === 'CONFIRMED_BIOSPHERE' ? '#10b981' : '#f59e0b',
+                backgroundColor: pp.abiogenesis.confirmedBiosphereStatus === 'CONFIRMED_BIOSPHERE' ? '#10b98118' : '#f59e0b18',
+              }}
+            >
+              {pp.abiogenesis.confirmedBiosphereStatus === 'CONFIRMED_BIOSPHERE'
+                ? 'EARTH BIOSPHERE CONFIRMED (ORIGIN HYPOTHETICAL)'
+                : 'HYPOTHETICAL SCENARIO — UNCONFIRMED'}
+            </span>
+          </div>
+          <div style={styles.disclaimerBox}>
+            <div style={styles.disclaimerTitle}>MODEL LIMITATIONS &amp; CURATED SOURCES</div>
+            <div style={styles.disclaimerText}>
+              • {pp.abiogenesis.modelLimitations[0]}
+            </div>
+            <div style={styles.disclaimerText}>
+              • {pp.abiogenesis.compartmentModel.uncertaintyNote}
+            </div>
+            <div style={styles.disclaimerText}>
+              • Sources: Miller (1953) Science 117 · Powner et al. (2009) Nature 459 · NASA Astrobiology.
+            </div>
+          </div>
+        </>
+      )}
+
       {body.geology && <PlanetaryGeologyInfo geology={body.geology} />}
     </>
   );

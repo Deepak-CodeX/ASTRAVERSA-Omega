@@ -95,6 +95,7 @@ Universe (seed)
 | 004 | **Stellar Evolution** — Life, Death & Radiative Coupling | ✅ Complete |
 | 005 | **Planetary Science** — Environments, Geology, Surfaces & Rings | ✅ Complete |
 | 006 | **Living Worlds** — Oceans, Weather & Biosphere Indicators | ✅ Complete |
+| 007 | **Genesis of Life** — Prebiotic Chemistry & Protocell Model | ✅ Complete |
 
 ---
 
