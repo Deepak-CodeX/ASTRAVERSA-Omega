@@ -60,7 +60,7 @@ describe('Repository Git & GitHub Synchronization Guards', () => {
     expect(postCommit).toContain('sync:main');
     expect(syncMain).toContain('ls-remote');
     expect(syncMain).toContain('install-git-hooks.mjs');
-    expect(syncMain).toContain("['push', EXPECTED_REMOTE_NAME, EXPECTED_BRANCH]");
+    expect(syncMain).toContain('NOT synchronized with GitHub');
     expect(syncMain).not.toContain("'--force'");
     expect(doc).toContain('Deepak-CodeX/ASTRAVERSA-Omega');
     expect(doc).toContain('AGENTS.md');

@@ -64,10 +64,20 @@ runCommand('npm', ['run', 'test'], 'npm run test');
 runCommand('npx', ['tsc', '--noEmit'], 'npx tsc --noEmit');
 runCommand('npm', ['run', 'build'], 'npm run build');
 
-// 5. Fast-forward push to origin main (never --force)
-runCommand('git', ['push', EXPECTED_REMOTE_NAME, EXPECTED_BRANCH], 'git push origin main', {
-  ASTRAVERSA_SYNC_VERIFIED: '1',
+// 6. Fast-forward push to origin main (never --force)
+console.log('\n[sync:main] Running git push origin main...');
+const pushRes = spawnSync('git', ['push', EXPECTED_REMOTE_NAME, EXPECTED_BRANCH], {
+  stdio: 'inherit',
+  shell: process.platform === 'win32',
+  env: { ...process.env, ASTRAVERSA_SYNC_VERIFIED: '1' },
 });
+if (pushRes.status !== 0) {
+  const preservedHead = runGit(['rev-parse', 'HEAD']);
+  console.error(
+    `[sync:main] FAILED at 'git push origin main' (exit ${pushRes.status ?? 1}). Local commit ${preservedHead} on '${currentBranch}' is preserved, but NOT synchronized with GitHub ${EXPECTED_REMOTE_NAME}/${EXPECTED_BRANCH}.`
+  );
+  process.exit(pushRes.status ?? 1);
+}
 
 // 6. Verify remote HEAD matches local HEAD exact SHA
 const localHead = runGit(['rev-parse', 'HEAD']);
