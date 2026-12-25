@@ -13,7 +13,7 @@
  * - Responsive, collapsible layout with non-obscuring minimizer
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Galaxy, GalaxyStar, StarCluster } from '../universe/Galaxy';
 import { type CelestialBody, CelestialBodyType } from '../universe/CelestialBody';
 import type {
@@ -1229,7 +1229,7 @@ function GalaxyStarInfo({ star, onEnterSystem }: GalaxyStarInfoProps) {
       <Divider />
       <InfoRow label="SEED" value={star.seed.toString()} />
 
-      <button style={styles.enterButton} onClick={onEnterSystem}>
+      <button style={styles.enterButton} onClick={() => onEnterSystem()}>
         ENTER STAR SYSTEM →
       </button>
     </div>
@@ -1449,6 +1449,14 @@ function PlanetaryGeologyInfo({ geology }: { geology: PlanetaryGeology }) {
 }
 
 function SystemPlanetInfo({ body }: { body: CelestialBody }) {
+  const [, setMetricsTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setMetricsTick((t) => t + 1);
+    }, 250);
+    return () => clearInterval(interval);
+  }, [body.id]);
+
   const pp = body.planetProperties;
   const orbitalAU = (pp?.orbitalRadius ?? 0) / AU;
   const periodDays = (pp?.orbitalPeriod ?? 0) / SECONDS_PER_DAY;

@@ -72,11 +72,31 @@ export function getPlanetaryTexture(body: CelestialBody): THREE.CanvasTexture | 
   }
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
   textureCache.set(cacheKey, texture);
 
   return texture;
+}
+
+/**
+ * Release GPU texture handles and WebGLRenderer dispose listeners for all cached
+ * planetary CanvasTextures while keeping the decoded CPU canvases cached across
+ * scene/Canvas transitions.
+ */
+export function releasePlanetaryTexturesGpu(): void {
+  for (const texture of textureCache.values()) {
+    texture.dispose();
+  }
+}
+
+/**
+ * Dispose all shared procedural planetary CanvasTextures and clear the cache.
+ */
+export function disposePlanetaryTextures(): void {
+  releasePlanetaryTexturesGpu();
+  textureCache.clear();
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

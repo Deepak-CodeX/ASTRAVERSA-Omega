@@ -37,14 +37,32 @@ export function computeSolarDirection(
 
 /**
  * Compute Earth's sidereal rotation angle in radians for a given simulation elapsed time (seconds).
+ * Always wrapped cleanly into [0, 2π).
  */
 export function computeEarthRotationAngle(
   elapsedSimulationSeconds: number,
   periodSeconds: number = EARTH_SIDEREAL_PERIOD_SEC
 ): number {
   if (periodSeconds <= 0) return 0;
+  const twoPi = Math.PI * 2;
   const turns = elapsedSimulationSeconds / periodSeconds;
-  return (turns * Math.PI * 2) % (Math.PI * 2);
+  return (((turns * twoPi) % twoPi) + twoPi) % twoPi;
+}
+
+/**
+ * Compute continuous cloud-layer rotation angle in radians directly from elapsed simulation time.
+ * Wraps modulo 2π AFTER applying the atmospheric drift factor so no discontinuity occurs
+ * when solid-crust rotation wraps at 86,164.0905 seconds.
+ */
+export function computeCloudRotationAngle(
+  elapsedSimulationSeconds: number,
+  periodSeconds: number = EARTH_SIDEREAL_PERIOD_SEC,
+  driftFactor: number = 1.06
+): number {
+  if (periodSeconds <= 0) return 0;
+  const twoPi = Math.PI * 2;
+  const turns = (elapsedSimulationSeconds / periodSeconds) * driftFactor;
+  return (((turns * twoPi) % twoPi) + twoPi) % twoPi;
 }
 
 /**

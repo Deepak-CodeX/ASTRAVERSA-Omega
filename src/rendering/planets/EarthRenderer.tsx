@@ -12,7 +12,7 @@
  * Strictly decoupled from physics: never modifies body.radius, mass, or orbital state.
  */
 
-import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -22,12 +22,15 @@ import { planetAssetManager } from '../assets/PlanetAssetManager';
 import { PlanetaryTerrainMesh } from '../terrain/PlanetaryTerrainMesh';
 import {
   EARTH_OBLIQUITY_RAD,
+  computeCloudRotationAngle,
   computeEarthRotationAngle,
   computeSolarDirection,
 } from './earthLighting';
 import {
   EARTH_ATMOSPHERE_FRAGMENT_SHADER,
   EARTH_ATMOSPHERE_VERTEX_SHADER,
+  EARTH_CLOUD_FRAGMENT_SHADER,
+  EARTH_CLOUD_VERTEX_SHADER,
   EARTH_SURFACE_FRAGMENT_SHADER,
   EARTH_SURFACE_VERTEX_SHADER,
 } from './earthShaders';
@@ -93,20 +96,14 @@ function EarthMultiLayerScene({
   const gltf = useGLTF(meshPath);
 
   // Extract BufferGeometry from the first mesh node in the GLB
-  const { earthGeometry, ownsFallbackGeometry } = useMemo(() => {
+  const earthGeometry = useMemo(() => {
     let extracted: THREE.BufferGeometry | null = null;
     gltf.scene.traverse((child) => {
       if (!extracted && (child as THREE.Mesh).isMesh) {
         extracted = (child as THREE.Mesh).geometry;
       }
     });
-    if (extracted) {
-      return { earthGeometry: extracted, ownsFallbackGeometry: false };
-    }
-    return {
-      earthGeometry: new THREE.SphereGeometry(nativeRadius, 64, 64),
-      ownsFallbackGeometry: true,
-    };
+    return extracted ?? new THREE.SphereGeometry(nativeRadius, 64, 64);
   }, [gltf.scene, nativeRadius]);
 
   // Normalize external mesh scale to target visualRadius without altering physical radius
@@ -142,7 +139,7 @@ function EarthMultiLayerScene({
     };
   }, []);
 
-  // Custom ShaderMaterial for Day/Night Terminator + Ocean Specular + City Lights
+  // Custom ShaderMaterial for Day/Night Terminator + Ocean Specular + TBN Relief + City Lights
   const surfaceMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
@@ -152,6 +149,7 @@ function EarthMultiLayerScene({
         uSpecularMap: { value: textures.specularMap },
         uSunDirection: { value: new THREE.Vector3(1, 0, 0) },
         uSelected: { value: isSelected ? 1.0 : 0.0 },
+        uNormalScale: { value: 0.85 },
       },
       vertexShader: EARTH_SURFACE_VERTEX_SHADER,
       fragmentShader: EARTH_SURFACE_FRAGMENT_SHADER,
@@ -162,6 +160,21 @@ function EarthMultiLayerScene({
   useEffect(() => {
     surfaceMaterial.uniforms.uSelected.value = isSelected ? 1.0 : 0.0;
   }, [isSelected, surfaceMaterial]);
+
+  // Custom ShaderMaterial for Terminator-Synchronized Cloud Layer (no artificial night glow)
+  const cloudMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uCloudsMap: { value: textures.cloudsMap },
+        uSunDirection: { value: new THREE.Vector3(1, 0, 0) },
+        uOpacity: { value: 0.78 },
+      },
+      vertexShader: EARTH_CLOUD_VERTEX_SHADER,
+      fragmentShader: EARTH_CLOUD_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+    });
+  }, [textures.cloudsMap]);
 
   // Custom ShaderMaterial for Rayleigh Atmospheric Limb Scattering
   const atmosphereMaterial = useMemo(() => {
@@ -180,16 +193,18 @@ function EarthMultiLayerScene({
     });
   }, []);
 
-  // Dispose custom shader materials and any fallback geometry on unmount
-  useEffect(() => {
+  // Synchronously dispose custom shader materials and release geometry GPU
+  // buffers/listeners on unmount before R3F destroys the WebGL context.
+  // Note: BufferGeometry.dispose() emits 'dispose' to delete GL buffers and detach
+  // onGeometryDispose without discarding cached GLB CPU attribute arrays.
+  useLayoutEffect(() => {
     return () => {
       surfaceMaterial.dispose();
+      cloudMaterial.dispose();
       atmosphereMaterial.dispose();
-      if (ownsFallbackGeometry) {
-        earthGeometry.dispose();
-      }
+      earthGeometry.dispose();
     };
-  }, [surfaceMaterial, atmosphereMaterial, ownsFallbackGeometry, earthGeometry]);
+  }, [surfaceMaterial, cloudMaterial, atmosphereMaterial, earthGeometry]);
 
   // Synchronize Sun-driven terminator direction and sidereal rotation with simulation time
   useFrame(() => {
@@ -208,18 +223,20 @@ function EarthMultiLayerScene({
 
     const sunDir = computeSolarDirection(earthScenePos, sunScenePos);
     surfaceMaterial.uniforms.uSunDirection.value.copy(sunDir);
+    cloudMaterial.uniforms.uSunDirection.value.copy(sunDir);
     atmosphereMaterial.uniforms.uSunDirection.value.copy(sunDir);
 
     // Synchronize axial rotation directly with SimulationClock elapsed time (pauses when sim pauses)
     const simTimeSec = getSimulationTime ? getSimulationTime() : 0;
     const rotAngle = computeEarthRotationAngle(simTimeSec);
+    const cloudAngle = computeCloudRotationAngle(simTimeSec);
 
     if (surfaceMeshRef.current) {
       surfaceMeshRef.current.rotation.y = rotAngle;
     }
     if (cloudMeshRef.current) {
-      // Clouds drift slightly ahead of the solid crust
-      cloudMeshRef.current.rotation.y = rotAngle * 1.06;
+      // Clouds drift continuously ahead of the solid crust without wrapping jumps
+      cloudMeshRef.current.rotation.y = cloudAngle;
     }
   });
 
@@ -237,17 +254,10 @@ function EarthMultiLayerScene({
         }}
       />
 
-      {/* Layer 2: Translucent Rotating Cloud Shell */}
+      {/* Layer 2: Translucent Rotating Cloud Shell (Synchronized Day/Night Terminator) */}
       {textures.cloudsMap && (
-        <mesh ref={cloudMeshRef}>
+        <mesh ref={cloudMeshRef} material={cloudMaterial}>
           <sphereGeometry args={[visualRadius * 1.014, 48, 48]} />
-          <meshStandardMaterial
-            map={textures.cloudsMap}
-            transparent
-            opacity={0.78}
-            depthWrite={false}
-            roughness={0.9}
-          />
         </mesh>
       )}
 

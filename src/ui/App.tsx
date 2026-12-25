@@ -315,7 +315,10 @@ export function App() {
   // ── System View Handlers ────────────────────────
 
   const handleEnterSystem = useCallback((targetIndex?: number) => {
-    const idx = targetIndex ?? selectedStarIndex ?? 0;
+    const idx =
+      typeof targetIndex === 'number' && Number.isInteger(targetIndex)
+        ? targetIndex
+        : (selectedStarIndex ?? 0);
     setSelectedStarIndex(idx);
 
     const system = universe.enterStarSystem(idx);
@@ -528,13 +531,7 @@ export function App() {
     };
   }, [universe, engine, handleEnterSystem, handleGoToOurSolarSystem, handleSwitchGalaxy]);
 
-  // Periodically update time display
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTick(t => t + 1);
-    }, 250);
-    return () => clearInterval(interval);
-  }, []);
+  // HUD clock and live body metrics update in their own isolated UI components without global App re-renders.
 
   // ── Render ──────────────────────────────────────
 

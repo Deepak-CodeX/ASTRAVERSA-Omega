@@ -12,7 +12,7 @@
  * This component only handles visualization — no simulation logic.
  */
 
-import { useMemo, useRef, useCallback } from 'react';
+import { useMemo, useRef, useCallback, useEffect, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Galaxy, GalaxyStar } from '../universe/Galaxy';
@@ -51,6 +51,20 @@ export const DEFAULT_LAYER_VISIBILITY: GalaxyLayerVisibility = {
   accretion: true,
 };
 
+function writeLinearRgbFromSrgb(
+  target: Float32Array,
+  index: number,
+  r: number,
+  g: number,
+  b: number,
+  scratch: THREE.Color
+): void {
+  scratch.setRGB(r, g, b, THREE.SRGBColorSpace);
+  target[index * 3] = scratch.r;
+  target[index * 3 + 1] = scratch.g;
+  target[index * 3 + 2] = scratch.b;
+}
+
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Shaders: Stellar Field
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -60,16 +74,38 @@ const STAR_VERTEX_SHADER = `
   attribute vec3 aColor;
   attribute float aLuminosity;
   attribute float aSeed;
+  attribute float aLayer;
 
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uSizeMul;
+  uniform float uShowBulge;
+  uniform float uShowBar;
+  uniform float uShowDisk;
 
   varying vec3 vColor;
   varying float vLuminosity;
   varying float vTwinkle;
 
   void main() {
+    float layerVisible = 1.0;
+    if (aLayer < 0.5) {
+      layerVisible = uShowBulge;
+    } else if (aLayer < 1.5) {
+      layerVisible = uShowBar;
+    } else {
+      layerVisible = uShowDisk;
+    }
+
+    if (layerVisible < 0.5) {
+      vColor = vec3(0.0);
+      vLuminosity = 0.0;
+      vTwinkle = 0.0;
+      gl_PointSize = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+
     vColor = aColor;
     vLuminosity = aLuminosity;
 
@@ -98,6 +134,7 @@ const STAR_FRAGMENT_SHADER = `
   varying float vTwinkle;
 
   void main() {
+    if (vTwinkle <= 0.0) discard;
     vec2 center = gl_PointCoord - vec2(0.5);
     float dist = length(center);
 
@@ -122,6 +159,8 @@ const STAR_FRAGMENT_SHADER = `
     if (alpha < 0.02) discard;
 
     gl_FragColor = vec4(saturatedColor * intensity, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -169,6 +208,8 @@ const DUST_FRAGMENT_SHADER = `
     float alpha = pow(falloff, 1.6) * vOpacity * uOpacityMultiplier;
 
     gl_FragColor = vec4(vColor, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -180,13 +221,37 @@ const DIFFUSE_EMISSION_VERTEX_SHADER = `
   attribute float aSize;
   attribute vec3 aColor;
   attribute float aOpacity;
+  attribute float aLayer;
 
   uniform float uPixelRatio;
+  uniform float uShowBulge;
+  uniform float uShowBar;
+  uniform float uShowDisk;
+  uniform float uShowClusters;
 
   varying vec3 vColor;
   varying float vOpacity;
 
   void main() {
+    float layerVisible = 1.0;
+    if (aLayer < 0.5) {
+      layerVisible = uShowBulge;
+    } else if (aLayer < 1.5) {
+      layerVisible = uShowBar;
+    } else if (aLayer < 2.5) {
+      layerVisible = uShowDisk;
+    } else {
+      layerVisible = uShowClusters * uShowDisk;
+    }
+
+    if (layerVisible < 0.5) {
+      vColor = vec3(0.0);
+      vOpacity = 0.0;
+      gl_PointSize = 0.0;
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+
     vColor = aColor;
     vOpacity = aOpacity;
 
@@ -206,6 +271,7 @@ const DIFFUSE_EMISSION_FRAGMENT_SHADER = `
   varying float vOpacity;
 
   void main() {
+    if (vOpacity <= 0.0) discard;
     vec2 center = gl_PointCoord - vec2(0.5);
     float dist = length(center);
 
@@ -218,6 +284,8 @@ const DIFFUSE_EMISSION_FRAGMENT_SHADER = `
     if (alpha < 0.005) discard;
 
     gl_FragColor = vec4(vColor * alpha, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -249,6 +317,8 @@ const CORE_GLOW_FRAGMENT_SHADER = `
     float intensity = pow(falloff, 2.2);
 
     gl_FragColor = vec4(uColor, 1.0) * (intensity * uOpacity);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -294,6 +364,8 @@ const CLUSTER_FRAGMENT_SHADER = `
     float alpha = pow(falloff, 2.0) * vOpacity;
 
     gl_FragColor = vec4(vColor * alpha, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -343,6 +415,8 @@ const HALO_FRAGMENT_SHADER = `
     if (alpha < 0.01) discard;
 
     gl_FragColor = vec4(vColor * alpha, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -352,7 +426,9 @@ const HALO_FRAGMENT_SHADER = `
 
 interface GalaxyStarFieldProps {
   galaxy: Galaxy;
-  time: number;
+  timeRef?: RefObject<number>;
+  time?: number;
+  orbitalMotionSpeed?: number;
   layers: GalaxyLayerVisibility;
   onStarClick: (index: number) => void;
   starSizeMultiplier?: number;
@@ -360,7 +436,9 @@ interface GalaxyStarFieldProps {
 
 function GalaxyStarField({
   galaxy,
-  time,
+  timeRef,
+  time = 0,
+  orbitalMotionSpeed = 1.0,
   layers,
   onStarClick,
   starSizeMultiplier = 1.0,
@@ -369,6 +447,7 @@ function GalaxyStarField({
   const raycasterRef = useRef(new THREE.Raycaster());
   const { camera } = useThree();
 
+  // Build star vertex buffer once per galaxy (layer toggles update shader uniforms cleanly without reallocation)
   const { geometry, material } = useMemo(() => {
     const stars = galaxy.stars;
     const count = stars.length;
@@ -378,6 +457,8 @@ function GalaxyStarField({
     const sizes = new Float32Array(count);
     const luminosities = new Float32Array(count);
     const seeds = new Float32Array(count);
+    const layerIds = new Float32Array(count);
+    const tmpColor = new THREE.Color();
 
     const isBarred = galaxy.bar !== undefined;
     const bulgeCount = isBarred ? Math.floor(count * 0.10) : Math.floor(count * 0.15);
@@ -398,12 +479,7 @@ function GalaxyStarField({
       const isField = i >= bulgeCount + barCount + armCount;
       const inCluster = star.clusterIndex >= 0;
 
-      // Layer visibility suppression
-      const visible =
-        (isBulge && layers.bulge) ||
-        (isBar && layers.bar) ||
-        (isArm && layers.disk) ||
-        (isField && layers.disk);
+      layerIds[i] = isBulge ? 0.0 : isBar ? 1.0 : 2.0;
 
       let r = 1.0;
       let g = 1.0;
@@ -414,10 +490,7 @@ function GalaxyStarField({
       // Deterministic stochastic factor from star seed
       const starRand = (star.seed % 1000) / 1000.0;
 
-      if (!visible) {
-        baseSize = 0.0;
-        lum = 0.0;
-      } else if (isBulge) {
+      if (isBulge) {
         // Mature Population II stars: dense warm golden / amber core
         r = 1.0;
         g = 0.82 + starRand * 0.12;
@@ -426,7 +499,6 @@ function GalaxyStarField({
         lum += 0.8;
       } else if (isBar) {
         // Triaxial Stellar Bar: mature Population II / intermediate old disk stars
-        // Warmer golden-amber hue, moderate density concentration
         r = 1.0;
         g = 0.86 + starRand * 0.08;
         b = 0.55 + starRand * 0.18;
@@ -436,14 +508,12 @@ function GalaxyStarField({
         // Density wave star formation: massive young OB associations define arm ridges
         const isOB = starRand < 0.38 || star.spectralClass === 'O' || star.spectralClass === 'B' || star.spectralClass === 'A';
         if (isOB) {
-          // Radiant diamond blue-white OB complexes
           r = 0.72 + starRand * 0.12;
           g = 0.84 + starRand * 0.10;
           b = 1.0;
           baseSize = 2.4 + starRand * 1.8;
           lum += 1.6;
         } else {
-          // Intermediate population along spiral arms
           r = 1.0;
           g = 0.90 + starRand * 0.08;
           b = 0.76 + starRand * 0.18;
@@ -451,7 +521,6 @@ function GalaxyStarField({
           lum += 0.5;
         }
       } else if (isField) {
-        // Inter-arm field stars: quieter, mature disk population
         r = 1.0;
         g = 0.78 + starRand * 0.14;
         b = 0.50 + starRand * 0.20;
@@ -459,7 +528,7 @@ function GalaxyStarField({
         lum = Math.min(2.2, lum);
       }
 
-      if (inCluster && visible) {
+      if (inCluster) {
         // Star nurseries pop out as luminous radiant knots
         r = 0.76;
         g = 0.88;
@@ -468,9 +537,7 @@ function GalaxyStarField({
         lum += 1.8;
       }
 
-      colors[i * 3] = r;
-      colors[i * 3 + 1] = g;
-      colors[i * 3 + 2] = b;
+      writeLinearRgbFromSrgb(colors, i, r, g, b, tmpColor);
       sizes[i] = Math.max(0.0, Math.min(5.2, baseSize));
       luminosities[i] = lum;
       seeds[i] = (star.seed % 10000) / 10000.0;
@@ -482,6 +549,7 @@ function GalaxyStarField({
     geom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geom.setAttribute('aLuminosity', new THREE.BufferAttribute(luminosities, 1));
     geom.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 1));
+    geom.setAttribute('aLayer', new THREE.BufferAttribute(layerIds, 1));
 
     const mat = new THREE.ShaderMaterial({
       vertexShader: STAR_VERTEX_SHADER,
@@ -490,6 +558,9 @@ function GalaxyStarField({
         uTime: { value: 0 },
         uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 2) : 1 },
         uSizeMul: { value: 1.0 },
+        uShowBulge: { value: layers.bulge ? 1.0 : 0.0 },
+        uShowBar: { value: layers.bar ? 1.0 : 0.0 },
+        uShowDisk: { value: layers.disk ? 1.0 : 0.0 },
       },
       transparent: true,
       depthWrite: false,
@@ -497,12 +568,28 @@ function GalaxyStarField({
     });
 
     return { geometry: geom, material: mat };
-  }, [galaxy, layers.disk, layers.bar, layers.bulge]);
+  }, [galaxy]);
+
+  // Dispose GPU geometry and shader material on galaxy switch or unmount
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  // Update layer visibility uniforms cleanly without buffer reallocation
+  useEffect(() => {
+    material.uniforms.uShowBulge.value = layers.bulge ? 1.0 : 0.0;
+    material.uniforms.uShowBar.value = layers.bar ? 1.0 : 0.0;
+    material.uniforms.uShowDisk.value = layers.disk ? 1.0 : 0.0;
+  }, [material, layers.bulge, layers.bar, layers.disk]);
 
   // Update time and size uniforms
   useFrame(() => {
     if (material && material.uniforms) {
-      material.uniforms.uTime.value = time;
+      const baseTime = timeRef ? timeRef.current : time;
+      material.uniforms.uTime.value = baseTime * orbitalMotionSpeed;
       if (material.uniforms.uSizeMul) {
         material.uniforms.uSizeMul.value = starSizeMultiplier;
       }
@@ -585,6 +672,7 @@ function DustField({
 
     const barDustCount = bar ? Math.floor(actualDustCount * 0.25) : 0;
     const armDustCount = actualDustCount - barDustCount;
+    const tmpColor = new THREE.Color();
 
     // 1. Bar-leading shock dust lanes (curved dust lanes on leading edges of the rotating bar)
     if (bar && barDustCount > 0) {
@@ -611,11 +699,9 @@ function DustField({
         positions[i * 3 + 1] = y * RENDER_SCALE_KPC;
         positions[i * 3 + 2] = z * RENDER_SCALE_KPC;
 
-        // Warm-amber forward scattering on dark dust filaments
+        // Warm-amber forward scattering on dark dust filaments (converted from sRGB to linear)
         const tone = rng.range(0.08, 0.20);
-        colors[i * 3] = tone * 2.8;
-        colors[i * 3 + 1] = tone * 1.3;
-        colors[i * 3 + 2] = tone * 0.6;
+        writeLinearRgbFromSrgb(colors, i, tone * 2.8, tone * 1.3, tone * 0.6, tmpColor);
 
         sizes[i] = rng.range(8.0, 18.0) * Math.sqrt(dustCoverage);
         opacities[i] = rng.range(0.40, 0.70);
@@ -653,9 +739,7 @@ function DustField({
 
       // Dark soot absorption with subtle warm forward-scattering starlight
       const tone = rng.range(0.06, 0.16);
-      colors[idx * 3] = tone * 2.6;
-      colors[idx * 3 + 1] = tone * 1.2;
-      colors[idx * 3 + 2] = tone * 0.55;
+      writeLinearRgbFromSrgb(colors, idx, tone * 2.6, tone * 1.2, tone * 0.55, tmpColor);
 
       sizes[idx] = rng.range(7.0, 16.0) * Math.sqrt(dustCoverage);
       opacities[idx] = rng.range(0.35, 0.65);
@@ -682,6 +766,13 @@ function DustField({
 
     return { geometry: geom, material: mat };
   }, [galaxy, dustCount, dustCoverage]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
   useFrame(() => {
     if (material && material.uniforms && material.uniforms.uOpacityMultiplier) {
@@ -713,6 +804,7 @@ function ClusterField({ galaxy, densityMultiplier = 1.0 }: ClusterFieldProps) {
     const opacities = new Float32Array(totalCount);
 
     const rng = new SeededRandom(galaxy.seed + 3333);
+    const tmpColor = new THREE.Color();
 
     let idx = 0;
     for (let c = 0; c < clusters.length; c++) {
@@ -729,24 +821,15 @@ function ClusterField({ galaxy, densityMultiplier = 1.0 }: ClusterFieldProps) {
 
         // Ionized hydrogen emission (pink/cyan H II glow) + diamond white OB stars
         if (p < Math.round(10 * (particlesPerCluster / 32))) {
-          // Soft H II nebular envelope (pink/magenta H-alpha proxy)
-          colors[idx * 3] = 1.0;
-          colors[idx * 3 + 1] = 0.32;
-          colors[idx * 3 + 2] = 0.62;
+          writeLinearRgbFromSrgb(colors, idx, 1.0, 0.32, 0.62, tmpColor);
           sizes[idx] = rng.range(16.0, 32.0);
           opacities[idx] = 0.24;
         } else if (p < Math.round(14 * (particlesPerCluster / 32))) {
-          // Ionized oxygen knots (turquoise O III)
-          colors[idx * 3] = 0.30;
-          colors[idx * 3 + 1] = 0.92;
-          colors[idx * 3 + 2] = 0.95;
+          writeLinearRgbFromSrgb(colors, idx, 0.30, 0.92, 0.95, tmpColor);
           sizes[idx] = rng.range(12.0, 24.0);
           opacities[idx] = 0.28;
         } else {
-          // Radiant young star cluster cores
-          colors[idx * 3] = 0.72;
-          colors[idx * 3 + 1] = 0.88;
-          colors[idx * 3 + 2] = 1.0;
+          writeLinearRgbFromSrgb(colors, idx, 0.72, 0.88, 1.0, tmpColor);
           sizes[idx] = rng.range(4.5, 9.5);
           opacities[idx] = 0.88;
         }
@@ -774,6 +857,13 @@ function ClusterField({ galaxy, densityMultiplier = 1.0 }: ClusterFieldProps) {
     return { geometry: geom, material: mat };
   }, [galaxy, densityMultiplier]);
 
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
   return <points geometry={geometry} material={material} />;
 }
 
@@ -795,6 +885,7 @@ function GalacticHalo({ galaxy, opacityMultiplier = 0.35 }: GalacticHaloProps) {
     const colors = new Float32Array(haloCount * 3);
     const sizes = new Float32Array(haloCount);
     const opacities = new Float32Array(haloCount);
+    const tmpColor = new THREE.Color();
 
     const maxHaloR = galaxy.diskStructure?.extendedHaloRadiusKpc ?? galaxy.radius * 1.5;
 
@@ -809,10 +900,8 @@ function GalacticHalo({ galaxy, opacityMultiplier = 0.35 }: GalacticHaloProps) {
       positions[i * 3 + 1] = r * Math.cos(ph) * 0.68 * RENDER_SCALE_KPC; // Spheroidal flattening
       positions[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th) * RENDER_SCALE_KPC;
 
-      // Ancient Population II stars: faint warm cream / pale amber
-      colors[i * 3] = 0.96;
-      colors[i * 3 + 1] = 0.88;
-      colors[i * 3 + 2] = 0.72;
+      // Ancient Population II stars: faint warm cream / pale amber (converted to linear)
+      writeLinearRgbFromSrgb(colors, i, 0.96, 0.88, 0.72, tmpColor);
 
       // Smooth radial falloff towards halo periphery
       const radialFalloff = 1.0 - (r / maxHaloR) * 0.60;
@@ -840,6 +929,13 @@ function GalacticHalo({ galaxy, opacityMultiplier = 0.35 }: GalacticHaloProps) {
 
     return { geometry: geom, material: mat };
   }, [galaxy]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
   useFrame(() => {
     if (material && material.uniforms && material.uniforms.uOpacityMultiplier) {
@@ -869,6 +965,7 @@ function DiffuseGalacticEmission({
   cloudCoverage = 1.0,
   cloudOpacity = 1.0,
 }: DiffuseGalacticEmissionProps) {
+  // Build emission cloud buffer once per structural config; layer toggles update uniforms cleanly
   const { geometry, material } = useMemo(() => {
     const rng = new SeededRandom(galaxy.seed + 5555);
     const count = Math.max(2000, Math.min(40000, cloudCount));
@@ -876,6 +973,8 @@ function DiffuseGalacticEmission({
     const colors = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const opacities = new Float32Array(count);
+    const layerIds = new Float32Array(count);
+    const tmpColor = new THREE.Color();
 
     const galaxyRadius = galaxy.radius;
     const bar = galaxy.bar;
@@ -883,11 +982,6 @@ function DiffuseGalacticEmission({
     const armCount = armDefs && armDefs.length > 0 ? armDefs.length : 4;
     const windingFactor = galaxy.spiralArms.windingFactor;
 
-    // Distribution:
-    // ~15% dense bulge core
-    // ~20% triaxial bar
-    // ~52% 4 spiral arms
-    // ~13% H II emission complexes
     const bulgeCount = Math.floor(count * 0.15);
     const barCount = bar ? Math.floor(count * 0.20) : 0;
     const armCountPts = Math.floor(count * 0.52);
@@ -899,7 +993,6 @@ function DiffuseGalacticEmission({
     let idx = 0;
 
     // 1. Bulge core emission (Warm golden amber, strictly oblate morphology)
-    const showBulge = layers.bulge;
     const bulgeRadius = galaxyRadius * galaxy.bulge.radiusFraction;
     const bulgeVScale = galaxy.bulge.verticalScale <= 1.0 ? galaxy.bulge.verticalScale : 0.35;
     for (let i = 0; i < bulgeCount; i++) {
@@ -911,21 +1004,14 @@ function DiffuseGalacticEmission({
       positions[idx * 3 + 1] = w * RENDER_SCALE_KPC;
       positions[idx * 3 + 2] = v * RENDER_SCALE_KPC;
 
-      if (showBulge) {
-        colors[idx * 3] = 1.0;
-        colors[idx * 3 + 1] = 0.78 + rng.next() * 0.10;
-        colors[idx * 3 + 2] = 0.45 + rng.next() * 0.15;
-        sizes[idx] = rng.range(14.0, 28.0) * Math.sqrt(cloudCoverage);
-        opacities[idx] = rng.range(0.12, 0.22);
-      } else {
-        sizes[idx] = 0;
-        opacities[idx] = 0;
-      }
+      layerIds[idx] = 0.0;
+      writeLinearRgbFromSrgb(colors, idx, 1.0, 0.78 + rng.next() * 0.10, 0.45 + rng.next() * 0.15, tmpColor);
+      sizes[idx] = rng.range(14.0, 28.0) * Math.sqrt(cloudCoverage);
+      opacities[idx] = rng.range(0.12, 0.22);
       idx++;
     }
 
     // 2. Triaxial bar emission (Warm amber / golden mature stars)
-    const showBar = layers.bar;
     if (bar) {
       const a = bar.length * 0.5;
       const b = bar.width * 0.5;
@@ -942,22 +1028,15 @@ function DiffuseGalacticEmission({
         positions[idx * 3 + 1] = y * RENDER_SCALE_KPC;
         positions[idx * 3 + 2] = z * RENDER_SCALE_KPC;
 
-        if (showBar) {
-          colors[idx * 3] = 1.0;
-          colors[idx * 3 + 1] = 0.82 + rng.next() * 0.08;
-          colors[idx * 3 + 2] = 0.52 + rng.next() * 0.18;
-          sizes[idx] = rng.range(18.0, 38.0) * Math.sqrt(cloudCoverage);
-          opacities[idx] = rng.range(0.10, 0.20);
-        } else {
-          sizes[idx] = 0;
-          opacities[idx] = 0;
-        }
+        layerIds[idx] = 1.0;
+        writeLinearRgbFromSrgb(colors, idx, 1.0, 0.82 + rng.next() * 0.08, 0.52 + rng.next() * 0.18, tmpColor);
+        sizes[idx] = rng.range(18.0, 38.0) * Math.sqrt(cloudCoverage);
+        opacities[idx] = rng.range(0.10, 0.20);
         idx++;
       }
     }
 
     // 3. Four Spiral Arm diffuse emission ridges
-    const showDisk = layers.disk;
     const barLen = bar ? bar.length : 12;
     for (let i = 0; i < armCountPts; i++) {
       const armIdx = i % armCount;
@@ -986,31 +1065,26 @@ function DiffuseGalacticEmission({
       positions[idx * 3 + 1] = rng.gaussian(0, 0.18) * RENDER_SCALE_KPC;
       positions[idx * 3 + 2] = rActual * Math.sin(theta) * RENDER_SCALE_KPC;
 
-      if (showDisk) {
-        // Natural transition: warm starlight in inner arm -> radiant blue-white in active outer arm
-        const radialT = r / galaxyRadius;
-        if (radialT < 0.35) {
-          // Warm transition
-          colors[idx * 3] = 1.0;
-          colors[idx * 3 + 1] = 0.88;
-          colors[idx * 3 + 2] = 0.70;
-        } else {
-          // Radiant blue-white OB population and reflection emission
-          colors[idx * 3] = 0.65 + (1.0 - radialT) * 0.20;
-          colors[idx * 3 + 1] = 0.82 + (1.0 - radialT) * 0.10;
-          colors[idx * 3 + 2] = 1.0;
-        }
-        sizes[idx] = rng.range(20.0, 46.0) * Math.sqrt(cloudCoverage);
-        opacities[idx] = rng.range(0.08, 0.18) * (1.0 - radialT * 0.35);
+      layerIds[idx] = 2.0;
+      const radialT = r / galaxyRadius;
+      if (radialT < 0.35) {
+        writeLinearRgbFromSrgb(colors, idx, 1.0, 0.88, 0.70, tmpColor);
       } else {
-        sizes[idx] = 0;
-        opacities[idx] = 0;
+        writeLinearRgbFromSrgb(
+          colors,
+          idx,
+          0.65 + (1.0 - radialT) * 0.20,
+          0.82 + (1.0 - radialT) * 0.10,
+          1.0,
+          tmpColor
+        );
       }
+      sizes[idx] = rng.range(20.0, 46.0) * Math.sqrt(cloudCoverage);
+      opacities[idx] = rng.range(0.08, 0.18) * (1.0 - radialT * 0.35);
       idx++;
     }
 
     // 4. H II Ionized Hydrogen Nurseries along spiral shock fronts
-    const showClusters = layers.clusters;
     for (let i = 0; i < hiiCount; i++) {
       const armIdx = i % armCount;
       const rFraction = Math.pow(rng.next(), 0.60);
@@ -1026,7 +1100,6 @@ function DiffuseGalacticEmission({
         idealAngle = windingFactor * Math.log(Math.max(r, 0.1) / 0.5) + armPhase;
       }
 
-      // Slightly offset on the outer shock ridge
       const armWidthKpc = (galaxy.spiralArms.armWidth * galaxyRadius) * 0.40 * cloudCoverage;
       const rDisp = rng.gaussian(0, armWidthKpc * 0.15);
       const rActual = Math.max(rMin, r + rDisp);
@@ -1036,24 +1109,15 @@ function DiffuseGalacticEmission({
       positions[idx * 3 + 1] = rng.gaussian(0, 0.14) * RENDER_SCALE_KPC;
       positions[idx * 3 + 2] = rActual * Math.sin(theta) * RENDER_SCALE_KPC;
 
-      if (showClusters && showDisk) {
-        // Delicate pink-magenta H-alpha emission (656.3 nm proxy) with occasional cyan O III knots
-        const isCyan = rng.next() < 0.18;
-        if (isCyan) {
-          colors[idx * 3] = 0.35;
-          colors[idx * 3 + 1] = 0.90;
-          colors[idx * 3 + 2] = 0.95;
-        } else {
-          colors[idx * 3] = 1.0;
-          colors[idx * 3 + 1] = 0.38;
-          colors[idx * 3 + 2] = 0.65;
-        }
-        sizes[idx] = rng.range(16.0, 34.0) * Math.sqrt(cloudCoverage);
-        opacities[idx] = rng.range(0.12, 0.24);
+      layerIds[idx] = 3.0;
+      const isCyan = rng.next() < 0.18;
+      if (isCyan) {
+        writeLinearRgbFromSrgb(colors, idx, 0.35, 0.90, 0.95, tmpColor);
       } else {
-        sizes[idx] = 0;
-        opacities[idx] = 0;
+        writeLinearRgbFromSrgb(colors, idx, 1.0, 0.38, 0.65, tmpColor);
       }
+      sizes[idx] = rng.range(16.0, 34.0) * Math.sqrt(cloudCoverage);
+      opacities[idx] = rng.range(0.12, 0.24);
       idx++;
     }
 
@@ -1062,6 +1126,7 @@ function DiffuseGalacticEmission({
     geom.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
     geom.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geom.setAttribute('aOpacity', new THREE.BufferAttribute(opacities, 1));
+    geom.setAttribute('aLayer', new THREE.BufferAttribute(layerIds, 1));
 
     const mat = new THREE.ShaderMaterial({
       vertexShader: DIFFUSE_EMISSION_VERTEX_SHADER,
@@ -1069,6 +1134,10 @@ function DiffuseGalacticEmission({
       uniforms: {
         uPixelRatio: { value: typeof window !== 'undefined' ? Math.min(window.devicePixelRatio, 2) : 1 },
         uOpacityMultiplier: { value: cloudOpacity },
+        uShowBulge: { value: layers.bulge ? 1.0 : 0.0 },
+        uShowBar: { value: layers.bar ? 1.0 : 0.0 },
+        uShowDisk: { value: layers.disk ? 1.0 : 0.0 },
+        uShowClusters: { value: layers.clusters ? 1.0 : 0.0 },
       },
       transparent: true,
       depthWrite: false,
@@ -1076,7 +1145,21 @@ function DiffuseGalacticEmission({
     });
 
     return { geometry: geom, material: mat };
-  }, [galaxy, layers.disk, layers.bar, layers.bulge, layers.clusters, cloudCount, cloudCoverage]);
+  }, [galaxy, cloudCount, cloudCoverage]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useEffect(() => {
+    material.uniforms.uShowBulge.value = layers.bulge ? 1.0 : 0.0;
+    material.uniforms.uShowBar.value = layers.bar ? 1.0 : 0.0;
+    material.uniforms.uShowDisk.value = layers.disk ? 1.0 : 0.0;
+    material.uniforms.uShowClusters.value = layers.clusters ? 1.0 : 0.0;
+  }, [material, layers.bulge, layers.bar, layers.disk, layers.clusters]);
 
   useFrame(() => {
     if (material && material.uniforms && material.uniforms.uOpacityMultiplier) {
@@ -1150,6 +1233,13 @@ function GalacticCoreGlow({ galaxy }: CoreGlowProps) {
     });
   }, []);
 
+  useEffect(() => {
+    return () => {
+      coreGlowMaterial.dispose();
+      diskGlowMaterial.dispose();
+    };
+  }, [coreGlowMaterial, diskGlowMaterial]);
+
   return (
     <group>
       {/* 1. In-plane horizontal disk glow strictly in galactic midplane (XZ) */}
@@ -1208,12 +1298,12 @@ const ACCRETION_VERTEX_SHADER = `
     vec3 viewDir = normalize(-mvPos.xyz);
     float dopplerFactor = dot(tangent, viewDir); // -1 (receding) to +1 (approaching)
 
-    // Blue-shift and brighten approaching side, red-shift and dim receding side
+    // Blue-shift and brighten approaching side, red-shift and dim receding side (linear RGB targets)
     vec3 shiftedColor = aColor;
     if (dopplerFactor > 0.0) {
-      shiftedColor = mix(aColor, vec3(0.55, 0.85, 1.0), dopplerFactor * 0.65);
+      shiftedColor = mix(aColor, vec3(0.26, 0.69, 1.0), dopplerFactor * 0.65);
     } else {
-      shiftedColor = mix(aColor, vec3(0.95, 0.25, 0.08), -dopplerFactor * 0.55);
+      shiftedColor = mix(aColor, vec3(0.89, 0.05, 0.007), -dopplerFactor * 0.55);
     }
     vColor = shiftedColor * (1.0 + dopplerFactor * 0.40);
     vDoppler = dopplerFactor;
@@ -1245,14 +1335,22 @@ const ACCRETION_FRAGMENT_SHADER = `
     if (alpha < 0.02) discard;
 
     gl_FragColor = vec4(vColor * intensity, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
 interface AccretionDiskProps {
+  timeRef?: RefObject<number>;
   time?: number;
+  orbitalMotionSpeed?: number;
 }
 
-function AccretionDiskRenderer({ time = 0 }: AccretionDiskProps) {
+function AccretionDiskRenderer({
+  timeRef,
+  time = 0,
+  orbitalMotionSpeed = 1.0,
+}: AccretionDiskProps) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const { geometry, material } = useMemo(() => {
@@ -1263,6 +1361,7 @@ function AccretionDiskRenderer({ time = 0 }: AccretionDiskProps) {
     const radii = new Float32Array(particleCount);
     const initialAngles = new Float32Array(particleCount);
     const verticalOffsets = new Float32Array(particleCount);
+    const tmpColor = new THREE.Color();
 
     const rng = new SeededRandom(7777);
 
@@ -1281,25 +1380,16 @@ function AccretionDiskRenderer({ time = 0 }: AccretionDiskProps) {
       initialAngles[i] = angle;
       verticalOffsets[i] = vert;
 
-      // Color temperature gradient: inner ultra-hot gold/white, transitioning to orange-red
-      const rNorm = (r - 1.8) / 7.7; // 0 (inner) to 1 (outer)
+      // Color temperature gradient converted from sRGB to linear
+      const rNorm = (r - 1.8) / 7.7;
       if (rNorm < 0.20) {
-        // Inner relativistic boundary: white-hot thermal emission
-        colors[i * 3] = 1.0;
-        colors[i * 3 + 1] = 0.95;
-        colors[i * 3 + 2] = 0.85;
+        writeLinearRgbFromSrgb(colors, i, 1.0, 0.95, 0.85, tmpColor);
         sizes[i] = rng.range(2.0, 3.8);
       } else if (rNorm < 0.55) {
-        // Mid accretion disk: luminous amber/orange
-        colors[i * 3] = 1.0;
-        colors[i * 3 + 1] = 0.62 + rng.range(-0.1, 0.1);
-        colors[i * 3 + 2] = 0.18;
+        writeLinearRgbFromSrgb(colors, i, 1.0, 0.62 + rng.range(-0.1, 0.1), 0.18, tmpColor);
         sizes[i] = rng.range(1.6, 3.2);
       } else {
-        // Outer cooler disk: deep fiery red/crimson
-        colors[i * 3] = 0.92;
-        colors[i * 3 + 1] = 0.28 + rng.range(-0.08, 0.08);
-        colors[i * 3 + 2] = 0.08;
+        writeLinearRgbFromSrgb(colors, i, 0.92, 0.28 + rng.range(-0.08, 0.08), 0.08, tmpColor);
         sizes[i] = rng.range(1.2, 2.6);
       }
     }
@@ -1327,9 +1417,17 @@ function AccretionDiskRenderer({ time = 0 }: AccretionDiskProps) {
     return { geometry: geom, material: mat };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
   useFrame(() => {
     if (material && material.uniforms) {
-      material.uniforms.uTime.value = time;
+      const baseTime = timeRef ? timeRef.current : time;
+      material.uniforms.uTime.value = baseTime * orbitalMotionSpeed;
     }
   });
 
@@ -1382,21 +1480,31 @@ const JET_FRAGMENT_SHADER = `
 
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(col * (1.2 + shocks * 0.3), alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
 interface RelativisticJetsProps {
   galaxy: Galaxy;
+  timeRef?: RefObject<number>;
   time?: number;
+  orbitalMotionSpeed?: number;
 }
 
-function RelativisticJetsRenderer({ galaxy, time = 0 }: RelativisticJetsProps) {
+function RelativisticJetsRenderer({
+  galaxy,
+  timeRef,
+  time = 0,
+  orbitalMotionSpeed = 1.0,
+}: RelativisticJetsProps) {
   const northMatRef = useRef<THREE.ShaderMaterial>(null);
   const southMatRef = useRef<THREE.ShaderMaterial>(null);
 
   useFrame(() => {
-    if (northMatRef.current) northMatRef.current.uniforms.uTime.value = time;
-    if (southMatRef.current) southMatRef.current.uniforms.uTime.value = time;
+    const t = (timeRef ? timeRef.current : time) * orbitalMotionSpeed;
+    if (northMatRef.current) northMatRef.current.uniforms.uTime.value = t;
+    if (southMatRef.current) southMatRef.current.uniforms.uTime.value = t;
   });
 
   const jetShaderUniforms = useMemo(() => ({
@@ -1470,7 +1578,9 @@ interface GalacticNucleusProps {
   isSelected?: boolean;
   onClick?: () => void;
   showAccretion?: boolean;
+  timeRef?: RefObject<number>;
   time?: number;
+  orbitalMotionSpeed?: number;
 }
 
 function GalacticNucleusRenderer({
@@ -1478,7 +1588,9 @@ function GalacticNucleusRenderer({
   isSelected,
   onClick,
   showAccretion = true,
+  timeRef,
   time = 0,
+  orbitalMotionSpeed = 1.0,
 }: GalacticNucleusProps) {
   const nucleus = galaxy.nucleus;
   const shadowMeshRef = useRef<THREE.Mesh>(null);
@@ -1544,7 +1656,13 @@ function GalacticNucleusRenderer({
       </mesh>
 
       {/* 4. Optional Scientifically Motivated Rotating Particle Accretion Disk */}
-      {showAccretion && <AccretionDiskRenderer time={time} />}
+      {showAccretion && (
+        <AccretionDiskRenderer
+          timeRef={timeRef}
+          time={time}
+          orbitalMotionSpeed={orbitalMotionSpeed}
+        />
+      )}
 
       {/* 5. Clickable Interaction Hit Area */}
       <mesh
@@ -1651,6 +1769,7 @@ export interface GalaxyRendererProps {
   onNucleusClick?: () => void;
   layers?: GalaxyLayerVisibility;
   settings?: GalaxyObservatorySettings;
+  timeRef?: RefObject<number>;
   time?: number;
 }
 
@@ -1662,6 +1781,7 @@ export function GalaxyRenderer({
   onNucleusClick,
   layers = DEFAULT_LAYER_VISIBILITY,
   settings = DEFAULT_OBSERVATORY_SETTINGS,
+  timeRef,
   time = 0,
 }: GalaxyRendererProps) {
   const selectedStar = selectedStarIndex !== null
@@ -1682,7 +1802,6 @@ export function GalaxyRenderer({
   });
 
   const renderScale = settings.renderScale;
-  const effectiveTime = time * settings.orbitalMotionSpeed;
 
   return (
     <group ref={rootRef} scale={[renderScale, renderScale, renderScale]}>
@@ -1700,7 +1819,12 @@ export function GalaxyRenderer({
 
       {/* 3. Optional Scientifically Motivated Relativistic Radio Jets & Terminating Lobes */}
       {layers.jets && (
-        <RelativisticJetsRenderer galaxy={galaxy} time={effectiveTime} />
+        <RelativisticJetsRenderer
+          galaxy={galaxy}
+          timeRef={timeRef}
+          time={time}
+          orbitalMotionSpeed={settings.orbitalMotionSpeed}
+        />
       )}
 
       {/* 4. Galactic Nucleus (ANANTARA A* SMBH) */}
@@ -1710,7 +1834,9 @@ export function GalaxyRenderer({
           isSelected={selectedNucleus}
           onClick={onNucleusClick}
           showAccretion={layers.accretion}
-          time={effectiveTime}
+          timeRef={timeRef}
+          time={time}
+          orbitalMotionSpeed={settings.orbitalMotionSpeed}
         />
       )}
 
@@ -1743,7 +1869,9 @@ export function GalaxyRenderer({
       {/* 8. Stellar Field (Individual stars: Disk, Bar, Bulge Stars) */}
       <GalaxyStarField
         galaxy={galaxy}
-        time={effectiveTime}
+        timeRef={timeRef}
+        time={time}
+        orbitalMotionSpeed={settings.orbitalMotionSpeed}
         layers={layers}
         starSizeMultiplier={settings.starSizeMultiplier}
         onStarClick={onStarClick}

@@ -12,6 +12,8 @@
  */
 
 import * as THREE from 'three';
+import { disposePlanetaryTextures, releasePlanetaryTexturesGpu } from '../materials/planetaryTextures';
+import { disposeRingTextures, releaseRingTexturesGpu } from '../rings/ringTextures';
 import type {
   AssetQualityProfile,
   LoadedPlanetAsset,
@@ -175,13 +177,28 @@ export class PlanetAssetManager {
   }
 
   /**
-   * Dispose all cached GPU textures and reset caches.
+   * Release WebGL texture bindings and dead WebGLRenderer dispose listeners for
+   * cached textures when unmounting a Canvas, while preserving the CPU texture
+   * and metadata caches so re-mounting reuses already-decoded assets cleanly.
+   */
+  releaseGpuBindings(): void {
+    for (const texture of this.textureCache.values()) {
+      texture.dispose();
+    }
+    releasePlanetaryTexturesGpu();
+    releaseRingTexturesGpu();
+  }
+
+  /**
+   * Dispose all cached GPU textures (external and procedural) and reset caches.
    */
   disposeAll(): void {
     for (const texture of this.textureCache.values()) {
       texture.dispose();
     }
     this.textureCache.clear();
+    disposePlanetaryTextures();
+    disposeRingTextures();
     this.metadataCache.clear();
     this.loadedAssets.clear();
   }

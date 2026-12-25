@@ -2,12 +2,15 @@ import { describe, it, expect } from 'vitest';
 import {
   EARTH_OBLIQUITY_RAD,
   EARTH_SIDEREAL_PERIOD_SEC,
+  computeCloudRotationAngle,
   computeEarthRotationAngle,
   computeSolarDirection,
   computeTerminatorDayWeight,
 } from '../src/rendering/planets/earthLighting';
 import {
   EARTH_ATMOSPHERE_FRAGMENT_SHADER,
+  EARTH_CLOUD_FRAGMENT_SHADER,
+  EARTH_CLOUD_VERTEX_SHADER,
   EARTH_SURFACE_FRAGMENT_SHADER,
   EARTH_SURFACE_VERTEX_SHADER,
 } from '../src/rendering/planets/earthShaders';
@@ -46,14 +49,49 @@ describe('Project Prometheus — Earth Multi-Layer Lighting, Rotation & Scientif
     expect(computeTerminatorDayWeight(0.0)).toBeCloseTo(0.5, 6);
   });
 
-  it('includes required multi-layer uniforms in Earth GLSL shaders', () => {
+  it('maintains continuous cloud rotation across the 86,164.09s sidereal boundary', () => {
+    const tBefore = EARTH_SIDEREAL_PERIOD_SEC - 1.0;
+    const tExact = EARTH_SIDEREAL_PERIOD_SEC;
+    const tAfter = EARTH_SIDEREAL_PERIOD_SEC + 1.0;
+
+    const aBefore = computeCloudRotationAngle(tBefore);
+    const aExact = computeCloudRotationAngle(tExact);
+    const aAfter = computeCloudRotationAngle(tAfter);
+
+    // At 1.06x drift rate over 1 sidereal day, clouds are at 0.06 * 2π (~0.377 rad) with zero wrap snap
+    expect(aExact).toBeCloseTo(0.06 * Math.PI * 2, 5);
+    expect(Math.abs(aAfter - aBefore)).toBeLessThan(0.001);
+    expect(aBefore).toBeLessThan(aExact);
+    expect(aExact).toBeLessThan(aAfter);
+
+    // Negative elapsed times also normalize cleanly into [0, 2π)
+    const negAngle = computeCloudRotationAngle(-100);
+    expect(negAngle).toBeGreaterThanOrEqual(0);
+    expect(negAngle).toBeLessThan(Math.PI * 2);
+  });
+
+  it('includes tangent-space TBN normal perturbation, synchronized clouds, and tone-mapping/colorspace chunks', () => {
     expect(EARTH_SURFACE_VERTEX_SHADER).toContain('vWorldNormal');
     expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('uniform sampler2D uDayMap');
     expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('uniform sampler2D uNightMap');
     expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('uniform sampler2D uNormalMap');
     expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('uniform sampler2D uSpecularMap');
     expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('uniform vec3 uSunDirection');
+    expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('dFdx(');
+    expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('dFdy(');
+    expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('perturbWorldNormal');
+    expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('#include <tonemapping_fragment>');
+    expect(EARTH_SURFACE_FRAGMENT_SHADER).toContain('#include <colorspace_fragment>');
+
+    expect(EARTH_CLOUD_VERTEX_SHADER).toContain('vWorldNormal');
+    expect(EARTH_CLOUD_FRAGMENT_SHADER).toContain('uniform sampler2D uCloudsMap');
+    expect(EARTH_CLOUD_FRAGMENT_SHADER).toContain('smoothstep(-0.14, 0.14, NdotL)');
+    expect(EARTH_CLOUD_FRAGMENT_SHADER).toContain('#include <tonemapping_fragment>');
+    expect(EARTH_CLOUD_FRAGMENT_SHADER).toContain('#include <colorspace_fragment>');
+
     expect(EARTH_ATMOSPHERE_FRAGMENT_SHADER).toContain('uniform vec3 uAtmosphereColor');
+    expect(EARTH_ATMOSPHERE_FRAGMENT_SHADER).toContain('#include <tonemapping_fragment>');
+    expect(EARTH_ATMOSPHERE_FRAGMENT_SHADER).toContain('#include <colorspace_fragment>');
   });
 
   it('preserves immutable physical radius and mass for Earth in canonical Solar System', () => {

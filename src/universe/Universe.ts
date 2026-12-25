@@ -119,7 +119,12 @@ export class Universe {
    * Otherwise, generates a deterministic procedural system from the star's seed.
    */
   enterStarSystem(starIndex: number): SolarSystem | null {
-    if (!this._galaxy || starIndex < 0 || starIndex >= this._galaxy.stars.length) {
+    if (
+      !this._galaxy ||
+      !Number.isInteger(starIndex) ||
+      starIndex < 0 ||
+      starIndex >= this._galaxy.stars.length
+    ) {
       return null;
     }
 

@@ -4,6 +4,7 @@
  * Displays simulation time and provides speed/pause controls.
  */
 
+import { useEffect, useState } from 'react';
 import { SimulationClock, TIME_MULTIPLIERS, TIME_MULTIPLIER_LABELS, type TimeMultiplier } from '../engine/SimulationClock';
 import { secondsToYears, SECONDS_PER_DAY } from '../astronomy/constants';
 
@@ -32,6 +33,17 @@ function formatSimTime(seconds: number): string {
 }
 
 export function TimeControls({ clock, onMultiplierChange }: TimeControlsProps) {
+  const [, setDisplayTick] = useState(0);
+
+  // Isolate periodic HUD clock refresh inside TimeControls so Scene/App stay at 0 timer re-renders
+  useEffect(() => {
+    if (clock.isPaused) return;
+    const interval = setInterval(() => {
+      setDisplayTick((t) => t + 1);
+    }, 250);
+    return () => clearInterval(interval);
+  }, [clock, clock.isPaused, clock.multiplier]);
+
   return (
     <div style={styles.container}>
       <div style={styles.timeDisplay}>

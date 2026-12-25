@@ -13,7 +13,7 @@
  * This component only handles visualization — no simulation logic.
  */
 
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineLoop } from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -49,7 +49,8 @@ export function OrbitRenderer({ body, isSelected, parentBody }: OrbitRendererPro
     }
   });
 
-  const lineLoop = useMemo(() => {
+  // Memoize orbit BufferGeometry purely on physical/orbital parameters (never rebuild on selection)
+  const geometry = useMemo(() => {
     if (!orbitalRadius && !body.planetProperties && !body.moonProperties) {
       return null;
     }
@@ -97,24 +98,7 @@ export function OrbitRenderer({ body, isSelected, parentBody }: OrbitRendererPro
 
     const geom = new BufferGeometry();
     geom.setAttribute('position', new Float32BufferAttribute(points, 3));
-
-    // Refined restrained color palette: subtle astronomical guides that do not compete with bodies
-    const color = isMoon
-      ? (isSelected ? '#c084fc' : '#6366f1')
-      : (isSelected ? '#38bdf8' : '#334466');
-
-    const opacity = isMoon
-      ? (isSelected ? 0.75 : 0.18)
-      : (isSelected ? 0.80 : 0.16);
-
-    const mat = new LineBasicMaterial({
-      color,
-      transparent: true,
-      opacity,
-      depthWrite: false,
-    });
-
-    return new LineLoop(geom, mat);
+    return geom;
   }, [
     body.mass,
     body.planetProperties?.orbitalRadius,
@@ -122,10 +106,46 @@ export function OrbitRenderer({ body, isSelected, parentBody }: OrbitRendererPro
     body.planetProperties?.orbitalElements,
     body.moonProperties?.orbitalElements,
     parentBody?.mass,
-    isSelected,
-    isMoon,
     orbitalRadius,
   ]);
+
+  // Single reusable LineBasicMaterial updated on selection changes without reallocation
+  const material = useMemo(() => {
+    return new LineBasicMaterial({
+      color: '#334466',
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+    });
+  }, []);
+
+  useEffect(() => {
+    const color = isMoon
+      ? (isSelected ? '#c084fc' : '#6366f1')
+      : (isSelected ? '#38bdf8' : '#334466');
+    const opacity = isMoon
+      ? (isSelected ? 0.75 : 0.18)
+      : (isSelected ? 0.80 : 0.16);
+    material.color.set(color);
+    material.opacity = opacity;
+  }, [material, isSelected, isMoon]);
+
+  const lineLoop = useMemo(() => {
+    if (!geometry) return null;
+    return new LineLoop(geometry, material);
+  }, [geometry, material]);
+
+  useEffect(() => {
+    return () => {
+      geometry?.dispose();
+    };
+  }, [geometry]);
+
+  useEffect(() => {
+    return () => {
+      material.dispose();
+    };
+  }, [material]);
 
   if (!lineLoop) return null;
 

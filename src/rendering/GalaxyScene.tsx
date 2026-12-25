@@ -6,7 +6,7 @@
  * cinematic camera waypoint transitions, and live telemetry tracking.
  */
 
-import { useRef, useEffect, useState, useMemo } from 'react';
+import { useRef, useEffect, useMemo, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -66,10 +66,12 @@ const BG_STAR_FRAGMENT_SHADER = `
     float a = (core + halo) * vAlpha;
     if (a < 0.02) discard;
     gl_FragColor = vec4(vColor * a, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
-function CosmicBackgroundStarfield({ time }: { time: number }) {
+function CosmicBackgroundStarfield({ timeRef, time = 0 }: { timeRef?: RefObject<number>; time?: number }) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
 
@@ -82,6 +84,7 @@ function CosmicBackgroundStarfield({ time }: { time: number }) {
     const sizes = new Float32Array(count);
     const speeds = new Float32Array(count);
     const offsets = new Float32Array(count);
+    const tmpColor = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
       // Placed far beyond the 500,000 ly galaxy (radius 22,000 - 48,000 scene units)
@@ -93,25 +96,24 @@ function CosmicBackgroundStarfield({ time }: { time: number }) {
       positions[i * 3 + 1] = r * Math.cos(ph) * 0.85;
       positions[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
 
-      // Stellar spectral classes OBAFGKM
+      // Stellar spectral classes OBAFGKM (converted from sRGB to linear light space)
       const roll = rng.next();
       if (roll < 0.18) {
-        // Hot blue O/B
-        colors[i * 3] = 0.65; colors[i * 3 + 1] = 0.80; colors[i * 3 + 2] = 1.0;
+        tmpColor.setRGB(0.65, 0.80, 1.0, THREE.SRGBColorSpace);
         sizes[i] = rng.range(1.6, 3.4);
       } else if (roll < 0.45) {
-        // Pure white A/F
-        colors[i * 3] = 0.95; colors[i * 3 + 1] = 0.97; colors[i * 3 + 2] = 1.0;
+        tmpColor.setRGB(0.95, 0.97, 1.0, THREE.SRGBColorSpace);
         sizes[i] = rng.range(1.2, 2.4);
       } else if (roll < 0.75) {
-        // Solar golden G/K
-        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.88; colors[i * 3 + 2] = 0.68;
+        tmpColor.setRGB(1.0, 0.88, 0.68, THREE.SRGBColorSpace);
         sizes[i] = rng.range(1.1, 2.2);
       } else {
-        // Cool red M
-        colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.60; colors[i * 3 + 2] = 0.42;
+        tmpColor.setRGB(1.0, 0.60, 0.42, THREE.SRGBColorSpace);
         sizes[i] = rng.range(1.0, 1.8);
       }
+      colors[i * 3] = tmpColor.r;
+      colors[i * 3 + 1] = tmpColor.g;
+      colors[i * 3 + 2] = tmpColor.b;
 
       speeds[i] = rng.range(0.8, 2.5);
       offsets[i] = rng.range(0, Math.PI * 2);
@@ -139,6 +141,13 @@ function CosmicBackgroundStarfield({ time }: { time: number }) {
     return { geometry: geom, material: mat };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
   useFrame((_, delta) => {
     // Camera-relative positioning: center deep background sphere on camera so it covers entire viewport
     if (groupRef.current) {
@@ -148,7 +157,7 @@ function CosmicBackgroundStarfield({ time }: { time: number }) {
       groupRef.current.rotation.x += delta * 0.0006;
     }
     if (material && material.uniforms) {
-      material.uniforms.uTime.value = time;
+      material.uniforms.uTime.value = timeRef ? timeRef.current : time;
     }
   });
 
@@ -201,10 +210,10 @@ function GalaxySceneContent({
   const startTarget = useRef<THREE.Vector3>(new THREE.Vector3());
   const targetTarget = useRef<THREE.Vector3>(new THREE.Vector3());
 
-  // Performance telemetry
+  // Performance telemetry & zero-reconciliation animation clock ref
   const fpsFrames = useRef<number>(0);
   const fpsTime = useRef<number>(0);
-  const [simTime, setSimTime] = useState<number>(0);
+  const simTimeRef = useRef<number>(0);
 
   // Dynamically update camera FOV from observatory settings
   useEffect(() => {
@@ -339,7 +348,7 @@ function GalaxySceneContent({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     if (!settings.isPaused) {
-      setSimTime(t => t + dt * settings.timeSpeed);
+      simTimeRef.current += dt * settings.timeSpeed;
     }
 
     // Camera preset cubic ease-out interpolation
@@ -402,7 +411,7 @@ function GalaxySceneContent({
   return (
     <>
       {/* Deep space background stars — camera-relative cosmic sphere */}
-      <CosmicBackgroundStarfield time={simTime} />
+      <CosmicBackgroundStarfield timeRef={simTimeRef} />
 
       {/* Camera controls */}
       <OrbitControls
@@ -429,7 +438,7 @@ function GalaxySceneContent({
         onNucleusClick={onNucleusClick}
         layers={layers}
         settings={settings}
-        time={simTime}
+        timeRef={simTimeRef}
       />
     </>
   );
@@ -480,6 +489,7 @@ export function GalaxyScene({
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.15,
+        outputColorSpace: THREE.SRGBColorSpace,
       }}
     >
       <GalaxySceneContent

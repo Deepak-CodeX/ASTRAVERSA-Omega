@@ -17,7 +17,7 @@
  * This component only handles visualization — no simulation logic.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineLoop, DoubleSide } from 'three';
 import type { CelestialBody } from '../universe/CelestialBody';
 import { RENDER_SCALE_AU } from '../astronomy/constants';
@@ -91,6 +91,16 @@ export function HabitableZoneRenderer({ star }: HabitableZoneRendererProps) {
       outerOpt: createBoundaryRing(outerOptScene, '#06b6d4', 0.08),
     };
   }, [isValid, innerOptScene, innerConsScene, outerConsScene, outerOptScene]);
+
+  useEffect(() => {
+    if (!boundaryRings) return;
+    return () => {
+      for (const ring of Object.values(boundaryRings)) {
+        ring.geometry.dispose();
+        (ring.material as LineBasicMaterial).dispose();
+      }
+    };
+  }, [boundaryRings]);
 
   if (!isValid || !boundaryRings) return null;
 

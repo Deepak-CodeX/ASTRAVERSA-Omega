@@ -13,8 +13,8 @@ export { HabitableZoneRenderer } from './HabitableZoneRenderer';
 export { RingRenderer } from './rings/RingRenderer';
 export { PlanetaryTerrainMesh } from './terrain/PlanetaryTerrainMesh';
 export { createDisplacedTerrainGeometry, DEFAULT_TERRAIN_EXAGGERATION } from './terrain/planetaryTerrainGeometry';
-export { getPlanetaryTexture } from './materials/planetaryTextures';
-export { getRingTexture } from './rings/ringTextures';
+export { getPlanetaryTexture, disposePlanetaryTextures } from './materials/planetaryTextures';
+export { getRingTexture, disposeRingTextures } from './rings/ringTextures';
 
 // Project Prometheus Milestone A — Planetary Asset Pipeline & Earth Prototype
 export { PlanetAssetManager, planetAssetManager } from './assets/PlanetAssetManager';
@@ -29,6 +29,7 @@ export type {
 } from './assets/types';
 export { EarthRenderer } from './planets/EarthRenderer';
 export {
+  computeCloudRotationAngle,
   EARTH_OBLIQUITY_RAD,
   EARTH_SIDEREAL_PERIOD_SEC,
   computeEarthRotationAngle,

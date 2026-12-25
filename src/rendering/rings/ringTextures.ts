@@ -117,9 +117,28 @@ export function getRingTexture(
   }
 
   const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
   ringTextureCache.set(cacheKey, texture);
 
   return texture;
+}
+
+/**
+ * Release GPU texture handles and WebGLRenderer dispose listeners for all cached
+ * ring CanvasTextures while keeping the CPU canvases valid across scene transitions.
+ */
+export function releaseRingTexturesGpu(): void {
+  for (const texture of ringTextureCache.values()) {
+    texture.dispose();
+  }
+}
+
+/**
+ * Dispose all shared procedural planetary ring CanvasTextures and clear the cache.
+ */
+export function disposeRingTextures(): void {
+  releaseRingTexturesGpu();
+  ringTextureCache.clear();
 }

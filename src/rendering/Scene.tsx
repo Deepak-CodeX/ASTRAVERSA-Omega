@@ -12,12 +12,14 @@
  * It does NOT perform simulation logic.
  */
 
-import { useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
+import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Stars } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { CelestialBodyRenderer } from './CelestialBodyRenderer';
 import { HabitableZoneRenderer } from './HabitableZoneRenderer';
+import { planetAssetManager } from './assets/PlanetAssetManager';
 import { type CelestialBody, CelestialBodyType } from '../universe/CelestialBody';
 import type { SimulationEngine } from '../engine/SimulationEngine';
 import { AU, RENDER_SCALE_AU } from '../astronomy/constants';
@@ -80,6 +82,16 @@ function SceneContent({ engine, bodies, selectedId, onSelect }: SceneContentProp
   });
 
   const star = bodies.find((b) => b.type === CelestialBodyType.STAR);
+  const getSimulationTime = useCallback(() => engine.clock.simulationTime, [engine]);
+
+  // Synchronously release shared texture GPU bindings before R3F tears down the
+  // WebGL context on Scene unmount so WebGLTextures deletes handles and detaches
+  // its onTextureDispose listeners without invalidating the CPU texture caches.
+  useLayoutEffect(() => {
+    return () => {
+      planetAssetManager.releaseGpuBindings();
+    };
+  }, []);
 
   return (
     <>
@@ -125,7 +137,7 @@ function SceneContent({ engine, bodies, selectedId, onSelect }: SceneContentProp
             isSelected={body.id === selectedId}
             onClick={() => onSelect(body.id)}
             parentBody={parentBody}
-            getSimulationTime={() => engine.clock.simulationTime}
+            getSimulationTime={getSimulationTime}
           />
         );
       })}
@@ -153,6 +165,12 @@ export function Scene({ engine, bodies, selectedId, onSelect }: SceneProps) {
         far: 10000,
       }}
       style={{ background: '#000008' }}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.0,
+        outputColorSpace: THREE.SRGBColorSpace,
+      }}
       onClick={() => onSelect(null)}
     >
       <SceneContent
